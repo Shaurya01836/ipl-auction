@@ -1373,8 +1373,9 @@ const AuctionRoom = () => {
                                                    const pid = typeof s === 'string' ? s : s.id;
                                                    const bidVal = typeof s === 'string' ? null : s.bid;
                                                    const isRetained = typeof s === 'object' ? Boolean(s.isRetained) : false;
+                                                   const isTraded = typeof s === 'object' ? Boolean(s.isTraded) : false;
                                                    const pInfo = ALL_PLAYERS.find(pl => pl.id === pid);
-                                                   return { ...pInfo, bidVal, isRetained };
+                                                   return { ...pInfo, bidVal, isRetained, isTraded };
                                                 });
 
                                                 const playersInRole = squadWithDisplayData.filter(p => p?.role === role);
@@ -1403,6 +1404,11 @@ const AuctionRoom = () => {
                                                                   {p?.isRetained && (
                                                                      <span className="font-pixel text-[8px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-white/5 text-slate-300 border border-white/10">
                                                                         Retained
+                                                                     </span>
+                                                                  )}
+                                                                  {p?.isTraded && (
+                                                                     <span className="font-pixel text-[8px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                                                                        Traded
                                                                      </span>
                                                                   )}
                                                                   {p?.bidVal == null ? '—' : formatPurse(p.bidVal, roomMode)}

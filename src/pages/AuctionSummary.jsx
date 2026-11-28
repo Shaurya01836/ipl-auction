@@ -24,15 +24,17 @@ import {
   Zap,
   Download,
   Loader2,
-  AlertCircle,Sparkles
+  AlertCircle,Sparkles,
+  ArrowLeftRight
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import SquadRating from '../components/SquadRating';
+import TradeModal from '../components/TradeModal';
 import PageLoader from '../components/PageLoader';
 import { AuctionSummaryInFeedAd } from '../components/AdSlot';
 import useRoomServer from '../hooks/useRoomServer';
 import useDocumentTitle from '../hooks/useDocumentTitle';
-import { isLocalRoom, loadLocalSoloRoom } from '../lib/localAuctionEngine';
+import { isLocalRoom, loadLocalSoloRoom, localAuctionReducer, saveLocalSoloRoom } from '../lib/localAuctionEngine';
 import {
   computeTeamSpent,
   countOverseas,
@@ -57,10 +59,12 @@ const AuctionSummary = () => {
   const [expandedTeam, setExpandedTeam] = useState(null);
   const [sharingTeamId, setSharingTeamId] = useState(null);
   const [copiedTeamId, setCopiedTeamId] = useState(null);
+  const [showTradeModal, setShowTradeModal] = useState(false);
     const posterRefs = React.useRef({});
 
   const [dbAuction, setDbAuction] = useState(null);
   const [dbTeams, setDbTeams] = useState([]);
+  const [tradedTeams, setTradedTeams] = useState(null);
   const [summaryLoading, setSummaryLoading] = useState(true);
   const [summaryError, setSummaryError] = useState(null);
   const [summaryReloadKey, setSummaryReloadKey] = useState(0);
@@ -337,12 +341,38 @@ const AuctionSummary = () => {
   }, [id, summaryReloadKey]);
 
   const activeAuction = (currentAuction && currentAuction.id === id) ? currentAuction : dbAuction;
-  const activeTeams = (roomTeams && roomTeams.length > 0 && currentAuction?.id === id) ? roomTeams : dbTeams;
+  const activeTeams = tradedTeams || ((roomTeams && roomTeams.length > 0 && currentAuction?.id === id) ? roomTeams : dbTeams);
 
   const isLocalSoloOwner = Boolean(
     (isLocalRoom(id, server, true) || server === 'local' || (typeof id === 'string' && id.startsWith('SOLO-'))) &&
     loadLocalSoloRoom(id)
   );
+
+  const summaryHumanTeamId = useMemo(() => {
+    const human = (activeTeams || []).find(
+      (t) => t.userId && !String(t.userId).startsWith('bot_'),
+    );
+    return human?.teamId || activeTeams?.[0]?.teamId || '';
+  }, [activeTeams]);
+
+  const handleSummaryTrade = ({ fromTeamId, toTeamId, offerPlayerIds, requestPlayerIds }) => {
+    const saved = loadLocalSoloRoom(id);
+    if (!saved) return;
+    const nextState = localAuctionReducer(saved, {
+      type: 'EXECUTE_TRADE',
+      fromTeamId,
+      toTeamId,
+      offerPlayerIds,
+      requestPlayerIds,
+      skipBotCheck: true,
+      now: Date.now(),
+    });
+    saveLocalSoloRoom(nextState);
+    const updatedTeams = nextState.roomTeams || [];
+    setTradedTeams(updatedTeams);
+    setDbTeams(updatedTeams);
+    setDbAuction((prev) => ({ ...(prev || {}), players: nextState.players || prev?.players || [] }));
+  };
 
   const roomCreatorId = activeAuction?.hostId || activeAuction?.host_id || activeAuction?.createdBy;
   const isHost = Boolean(
@@ -438,12 +468,23 @@ const AuctionSummary = () => {
               </div>
             </div>
 
-            <Link 
-              to="/"
-              className="px-4 sm:px-6 py-2 sm:py-2.5 bg-white/5 border border-white/10 rounded-xl hover:bg-white hover:text-black text-slate-300 font-black uppercase text-[10px] sm:text-xs tracking-wider transition-all flex items-center gap-1.5 sm:gap-2 active:scale-95 touch-manipulation shrink-0 ml-auto cursor-pointer"
-            >
-              <Home size={14} className="sm:w-4 sm:h-4" /> Menu
-            </Link>
+            <div className="flex items-center gap-2 ml-auto shrink-0">
+              {isLocalSoloOwner && activeTeams?.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setShowTradeModal(true)}
+                  className="px-3.5 sm:px-5 py-2 sm:py-2.5 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 rounded-xl text-emerald-300 font-black uppercase text-[10px] sm:text-xs tracking-wider transition-all flex items-center gap-1.5 sm:gap-2 active:scale-95 touch-manipulation cursor-pointer"
+                >
+                  <ArrowLeftRight size={14} className="sm:w-4 sm:h-4" /> Trade
+                </button>
+              )}
+              <Link 
+                to="/"
+                className="px-4 sm:px-6 py-2 sm:py-2.5 bg-white/5 border border-white/10 rounded-xl hover:bg-white hover:text-black text-slate-300 font-black uppercase text-[10px] sm:text-xs tracking-wider transition-all flex items-center gap-1.5 sm:gap-2 active:scale-95 touch-manipulation shrink-0 cursor-pointer"
+              >
+                <Home size={14} className="sm:w-4 sm:h-4" /> Menu
+              </Link>
+            </div>
           </div>
 
           {/* Title */}
@@ -582,8 +623,10 @@ const AuctionSummary = () => {
                   const squad = squadArr.map(s => {
                     const pid = typeof s === 'string' ? s : s.id;
                     const bid = typeof s === 'string' ? null : (s.bid ?? null);
+                    const isTraded = typeof s === 'object' && s ? Boolean(s.isTraded) : false;
+                    const tradedFrom = typeof s === 'object' && s ? (s.tradedFrom || null) : null;
                     const playerInfo = ALL_PLAYERS.find(p => p.id === pid);
-                    return { ...(playerInfo || {}), id: pid, name: playerInfo?.name || pid, bid };
+                    return { ...(playerInfo || {}), id: pid, name: playerInfo?.name || pid, bid, isTraded, tradedFrom };
                   }).filter(p => p && p.id);
                   return { t, teamDoc, manager, squad };
                 }).filter(item => item.squad.length > 0);
@@ -717,6 +760,11 @@ const AuctionSummary = () => {
                                            <div className="flex items-center gap-1.5">
                                              <span className="text-[8px] font-pixel text-slate-400 uppercase tracking-wider">{p.type}</span>
                                              {isOverseasPlayer(p) && <Wifi size={10} className="text-purple-400 rotate-90 shrink-0" />}
+                                             {p.isTraded && (
+                                               <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[8px] font-pixel uppercase tracking-wider shrink-0">
+                                                 Traded{p.tradedFrom ? ` • ${p.tradedFrom}` : ''}
+                                               </span>
+                                             )}
                                            </div>
                                          </div>
                                        </div>
@@ -900,6 +948,18 @@ const AuctionSummary = () => {
           </span>
         </div>
 
+        <TradeModal
+          isOpen={showTradeModal}
+          onClose={() => setShowTradeModal(false)}
+          teams={activeTeams || []}
+          humanTeamId={summaryHumanTeamId}
+          squadLimit={toFiniteNumber(activeAuction?.squadLimit, 25)}
+          overseasLimit={toFiniteNumber(activeAuction?.overseasLimit, 8)}
+          initialBudget={toFiniteNumber(activeAuction?.settings?.budget, 120)}
+          auctionType={activeAuction?.auctionType}
+          title="Post-Auction Trade Window"
+          onExecuteTrade={handleSummaryTrade}
+        />
       </div>
     </div>
   );

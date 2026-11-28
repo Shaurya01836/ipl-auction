@@ -4564,7 +4564,7 @@ export const IPL_PLAYERS = [
     "country": "OS",
     "basePrice": 1.5,
     "set": "AL2",
-    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/81/Matt_Henry_2018.jpg/500px-Matt_Henry_2018.jpg",
+    "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1280,q_80/lsci/db/PICTURES/CMS/410900/410945.jpg",
     "stats": {
       "matches": 9,
       "runs": 177,
@@ -8972,6 +8972,24 @@ export const IPL_PLAYERS = [
       "sr": 131.5,
       "wickets": 34,
       "econ": 7.45
+    }
+  },
+  {
+    "id": "p_1199",
+    "name": "Michael Bracewell",
+    "role": "All-Rounder",
+    "type": "Overseas",
+    "country": "NZ",
+    "basePrice": 1.5,
+    "set": "AL1",
+    "rating": 82,
+    "excludeFromMini": true,
+    "stats": {
+      "matches": 168,
+      "runs": 3120,
+      "sr": 139.8,
+      "wickets": 118,
+      "econ": 7.42
     }
   }
 ];

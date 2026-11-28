@@ -41,6 +41,14 @@ export const FEEDBACK_ITEMS = [
   // ── SHIPPED ──
   // replace with real fixes
   {
+    id: 'fb-11',
+    status: 'shipped',
+    title: 'Official IPL Player Trading (Solo Mode)',
+    note: 'Pre- & post-auction All-Cash and Player-Swap trades with AI GMs.',
+    tag: 'TRADING',
+    detail: 'Trade players before or after Solo auctions with real salary-cap, squad, and overseas quota validation. AI GMs evaluate career stats, role needs, and purse impact with human-like negotiation responses and trade-back protection.',
+  },
+  {
     id: 'fb-9',
     status: 'shipped',
     title: 'AI Squad Ratings & Scout Winner (0–100)',
@@ -63,14 +71,6 @@ export const FEEDBACK_ITEMS = [
     note: 'Run full solo auctions locally in your browser with zero server connection or RTDB quota usage.',
     tag: 'OFFLINE SOLO',
     detail: 'Solo vs 9 AI bots runs entirely on your device with offline state persistence, zero Firebase RTDB socket usage, and instant local simulation.',
-  },
-  {
-    id: 'fb-6',
-    status: 'shipped',
-    title: 'Multi-server redundancy & room directory',
-    note: 'Dual-server failover routing prevents room lockout when Primary RTDB reaches capacity.',
-    tag: 'RELIABILITY',
-    detail: 'Automated fallback probe selects the least loaded database server on room creation with zero downtime.',
   },
 ];
 

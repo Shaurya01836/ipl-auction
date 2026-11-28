@@ -56,8 +56,11 @@ import {
   Plus,
   Cloud,
   Shield,
+  ArrowLeftRight,
 } from "lucide-react";
 import { calculateCustomTeamState } from "../data/retentions";
+import { applyTradeToTeams } from "../lib/tradeEngine";
+import TradeModal from "../components/TradeModal";
 import Navbar from "../components/Navbar";
 import ConfirmDialog from "../components/ConfirmDialog";
 import AuctionActivityFeed from "../components/AuctionActivityFeed";
@@ -278,9 +281,35 @@ const LandingPage = () => {
     const cfg = LEAGUE_CONFIG.find((l) => l.id === leagueId);
     if (cfg) handleSelectMode(cfg.defaultMode);
   }; 
+  const [preAuctionTeams, setPreAuctionTeams] = useState(null);
+  const [showPreTradeModal, setShowPreTradeModal] = useState(false);
+
+  const effectivePreAuctionTeams = useMemo(() => {
+    if (preAuctionTeams) return preAuctionTeams;
+    return TEAMS.map((t) => {
+      const st = calculateCustomTeamState(t.id);
+      return {
+        teamId: t.id,
+        teamName: t.name,
+        userId: t.id === selectedTeam ? "human" : `bot_${t.id}`,
+        budgetRemaining: st.remainingPurse,
+        spent: st.totalSpent,
+        squad: st.retainedSquad,
+      };
+    });
+  }, [preAuctionTeams, selectedTeam]);
+
   const miniTeamState = useMemo(() => {
+    const pre = effectivePreAuctionTeams.find((t) => t.teamId === selectedTeam);
+    if (pre) {
+      return {
+        remainingPurse: pre.budgetRemaining,
+        totalSpent: pre.spent,
+        retainedSquad: pre.squad,
+      };
+    }
     return calculateCustomTeamState(selectedTeam);
-  }, [selectedTeam]); 
+  }, [effectivePreAuctionTeams, selectedTeam]); 
   const [playSolo, setPlaySolo] = useState(false);
   const [isPublicRoom, setIsPublicRoom] = useState(true);
   const [roomCode, setRoomCode] = useState("");
@@ -660,6 +689,7 @@ const LandingPage = () => {
         roomId,
         humanUser: { uid: user.uid, displayName, team: selectedTeam },
         auctionType,
+        preAuctionTeams: auctionType === "mini" ? preAuctionTeams : null,
         settings: { bidTimer: 10 },
         bidTimer: 10,
       });
@@ -918,7 +948,31 @@ const LandingPage = () => {
           </div>
         </PanelSurface>
 
-        <CommunitySection />
+        <TradeModal
+        isOpen={showPreTradeModal}
+        onClose={() => setShowPreTradeModal(false)}
+        teams={effectivePreAuctionTeams}
+        humanTeamId={selectedTeam}
+        squadLimit={25}
+        overseasLimit={8}
+        initialBudget={130}
+        auctionType="mini"
+        title="Pre-Auction Trade Window (Mini)"
+        onExecuteTrade={({ fromTeamId, toTeamId, validation }) => {
+          setPreAuctionTeams(
+            applyTradeToTeams(effectivePreAuctionTeams, {
+              fromTeamId,
+              toTeamId,
+              offerPlayers: validation.offerPlayers,
+              requestPlayers: validation.requestPlayers,
+              fromNetCost: validation.fromNetCost,
+              auctionType: "mini",
+            }),
+          );
+        }}
+      />
+
+      <CommunitySection />
 
         <Footer />
       </main>
@@ -1181,9 +1235,20 @@ const LandingPage = () => {
                       Auction Mode
                     </h2>
                     {auctionType === "mini" && (
-                      <span className="text-[8.5px] sm:text-[9px] font-mono text-emerald-400 font-bold truncate">
-                        {selectedTeam}: ₹{formatCrores(miniTeamState.remainingPurse)} Cr Left • {miniTeamState.retainedSquad.length} Retained
-                      </span>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-[8.5px] sm:text-[9px] font-mono text-emerald-400 font-bold truncate">
+                          {selectedTeam}: ₹{formatCrores(miniTeamState.remainingPurse)} Cr Left • {miniTeamState.retainedSquad.length} Retained
+                        </span>
+                        {playSolo && (
+                          <button
+                            type="button"
+                            onClick={() => setShowPreTradeModal(true)}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-[9px] font-black uppercase tracking-wider shrink-0 cursor-pointer transition-colors"
+                          >
+                            <ArrowLeftRight size={10} /> Trade
+                          </button>
+                        )}
+                      </div>
                     )}
                   </div>
 
@@ -2007,6 +2072,30 @@ const LandingPage = () => {
         cancelLabel="Cancel"
         onConfirm={handleDeleteHistory}
         onCancel={() => setSessionToDelete(null)}
+      />
+
+      <TradeModal
+        isOpen={showPreTradeModal}
+        onClose={() => setShowPreTradeModal(false)}
+        teams={effectivePreAuctionTeams}
+        humanTeamId={selectedTeam}
+        squadLimit={25}
+        overseasLimit={8}
+        initialBudget={130}
+        auctionType="mini"
+        title="Pre-Auction Trade Window (Mini)"
+        onExecuteTrade={({ fromTeamId, toTeamId, validation }) => {
+          setPreAuctionTeams(
+            applyTradeToTeams(effectivePreAuctionTeams, {
+              fromTeamId,
+              toTeamId,
+              offerPlayers: validation.offerPlayers,
+              requestPlayers: validation.requestPlayers,
+              fromNetCost: validation.fromNetCost,
+              auctionType: "mini",
+            }),
+          );
+        }}
       />
 
       <CommunitySection />

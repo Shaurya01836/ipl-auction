@@ -21,7 +21,7 @@ export default function CommunityBanner() {
         </span>
 
         <span className="text-slate-300 font-medium truncate sm:overflow-visible">
-          <strong className="text-white font-bold">You said, I did:</strong> Check out the live feedback board and ratings audit.
+          <strong className="text-white font-bold">You said, I did:</strong> Player Trading is live in Solo Mini Auction - check the feedback board.
         </span>
 
         <button

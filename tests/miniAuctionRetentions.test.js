@@ -275,7 +275,13 @@ test('localAuctionEngine: INIT_AUCTION in mini mode initializes authentic squads
 });
 
 test('player images: every player has a valid image (Wikipedia URL if available, initial SVG fallback otherwise)', () => {
-  assert.equal(IPL_PLAYERS.length, 460);
+  assert.equal(IPL_PLAYERS.length, 461);
+  const bracewellIdx = IPL_PLAYERS.findIndex((p) => p.id === 'p_1199');
+  assert.ok(bracewellIdx !== -1 && IPL_PLAYERS[bracewellIdx].name === 'Michael Bracewell');
+  assert.equal(generatePlayerOrder('mini').includes(bracewellIdx), false, 'Michael Bracewell must be excluded from mini');
+  assert.equal(generatePlayerOrder('mega').includes(bracewellIdx), true, 'Michael Bracewell must be included in mega');
+  assert.equal(generatePlayerOrder('sprint11').includes(bracewellIdx), true, 'Michael Bracewell must be included in sprint11');
+  assert.equal(generatePlayerOrder('sprint5').includes(bracewellIdx), true, 'Michael Bracewell must be included in sprint5');
   assert.equal(IPL_PLAYERS.some((p) => p.id === 'p_200'), false, 'Shahrukh Khan must not exist in IPL_PLAYERS');
   const withoutImage = IPL_PLAYERS.filter(p => !p.image || typeof p.image !== 'string' || p.image.trim() === '');
   assert.equal(withoutImage.length, 0, 'Zero players should have missing or empty image');

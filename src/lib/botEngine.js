@@ -337,7 +337,7 @@ export function evaluateBotBid({
     return role === player.role ? acc + 1 : acc;
   }, 0);
   const maxPerRole = squadLimit <= 5 ? 3 : squadLimit <= 11 ? 5 : 9;
-  if (currentRoleCount >= maxPerRole && slotsRemaining > 1) return null;
+  if (currentRoleCount >= maxPerRole && slotsRemaining > 2) return null;
 
   // 5. Calculate the next incremental bid amount
   const nextBid = getNextBidAmount(player, currentBid);

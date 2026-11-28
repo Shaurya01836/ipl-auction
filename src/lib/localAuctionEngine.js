@@ -5,6 +5,7 @@ import { toFiniteNumber, countOverseas, isOverseasPlayer, formatPurse, r2, r4 } 
 import { ALL_PLAYERS, getPlayerByOrderIndex, getNextBidAmount, generatePlayerOrder } from './auctionRules.js';
 import { evaluateBotBid } from './botEngine.js';
 import { simulateBotLot, simulateRemainingAuction } from './botSimulation.js';
+import { applyTradeToTeams, evaluateBotTradeOffer, validateTradeOffer } from './tradeEngine.js';
 
 export const SCHEMA_VERSION = 1;
 export const MAX_SOLO_SAVES = 5;
@@ -91,8 +92,25 @@ export function localAuctionReducer(state, action) {
       const humanTeamId = humanUser.team;
       const humanTeamObj = modeTeams.find((t) => t.id === humanTeamId) || modeTeams[0];
 
+      const preTeamMap = Array.isArray(action.preAuctionTeams)
+        ? new Map(action.preAuctionTeams.map((t) => [t.teamId, t]))
+        : null;
+      const toPreState = (teamId, fallbackState) => {
+        const pre = preTeamMap?.get(teamId);
+        if (!pre) return fallbackState;
+        return {
+          remainingPurse: toFiniteNumber(pre.budgetRemaining, fallbackState?.remainingPurse ?? budget),
+          totalSpent: toFiniteNumber(pre.spent, fallbackState?.totalSpent ?? 0),
+          retainedSquad: Array.isArray(pre.squad) ? pre.squad : (fallbackState?.retainedSquad || []),
+          releasedPlayers: fallbackState?.releasedPlayers || [],
+        };
+      };
+
       const humanState = isMini
-        ? calculateCustomTeamState(humanTeamId, action.customRetainedIds || action.customRetentions?.[humanTeamId])
+        ? toPreState(
+            humanTeamId,
+            calculateCustomTeamState(humanTeamId, action.customRetainedIds || action.customRetentions?.[humanTeamId]),
+          )
         : null;
 
       // 1 human player + 9 AI bot franchises
@@ -128,7 +146,7 @@ export function localAuctionReducer(state, action) {
       modeTeams.forEach((t, idx) => {
         if (t.id === humanTeamId) return;
         const botId = `bot_${t.id}`;
-        const botState = isMini ? calculateCustomTeamState(t.id) : null;
+        const botState = isMini ? toPreState(t.id, calculateCustomTeamState(t.id)) : null;
         const botArchetype = ARCHETYPES[(idx + (Math.abs(Number(seed)) || 0)) % ARCHETYPES.length];
         const botName = pickRandomBotName(usedBotNames, initRng, auctionType);
         usedBotNames.push(botName);
@@ -712,6 +730,83 @@ export function localAuctionReducer(state, action) {
         celebrate: true,
         celebrationMs: isSold ? 2000 : 1200,
       });
+    }
+
+    case 'EXECUTE_TRADE': {
+      if (!state) return state;
+      const {
+        fromTeamId,
+        toTeamId,
+        offerPlayerIds = [],
+        requestPlayerIds = [],
+        skipBotCheck = false,
+        now = Date.now(),
+      } = action;
+
+      const fromTeam = (state.roomTeams || []).find((t) => t.teamId === fromTeamId);
+      const toTeam = (state.roomTeams || []).find((t) => t.teamId === toTeamId);
+      const check = validateTradeOffer({
+        fromTeam,
+        toTeam,
+        offerPlayerIds,
+        requestPlayerIds,
+        squadLimit: state.squadLimit || 25,
+        overseasLimit: state.overseasLimit || 8,
+        auctionType: state.auctionType,
+      });
+      if (!check.valid) return state;
+
+      if (!skipBotCheck && toTeam?.userId?.startsWith('bot_')) {
+        const botVerdict = evaluateBotTradeOffer({
+          botTeam: toTeam,
+          offerPlayers: check.offerPlayers,
+          requestPlayers: check.requestPlayers,
+          squadLimit: state.squadLimit || 25,
+          initialBudget: state.settings?.budget || 120,
+        });
+        if (!botVerdict.accepted) return state;
+      }
+
+      const updatedRoomTeams = applyTradeToTeams(state.roomTeams || [], {
+        fromTeamId,
+        toTeamId,
+        offerPlayers: check.offerPlayers,
+        requestPlayers: check.requestPlayers,
+        fromNetCost: check.fromNetCost,
+        auctionType: state.auctionType,
+      });
+
+      const updatedPlayers = (state.players || []).map((p) => {
+        const t = updatedRoomTeams.find((rt) => rt.teamId === p.team);
+        if (!t) return p;
+        return {
+          ...p,
+          spent: t.spent,
+          squadCount: Array.isArray(t.squad) ? t.squad.length : p.squadCount,
+        };
+      });
+
+      const acquiredNames = check.requestPlayers.map((p) => p.name).join(', ');
+      const offeredNames = check.offerPlayers.map((p) => p.name).join(', ');
+      const tradeSummary = offeredNames
+        ? `TRADE: ${fromTeamId} acquired ${acquiredNames} from ${toTeamId} for ${offeredNames}`
+        : `TRADE: ${fromTeamId} signed ${acquiredNames} from ${toTeamId} (${formatPurse(check.fromNetCost, state.auctionType)})`;
+
+      return {
+        ...state,
+        roomTeams: updatedRoomTeams,
+        teams: updatedRoomTeams,
+        players: updatedPlayers,
+        messages: [
+          ...(state.messages || []).slice(-50),
+          {
+            id: `trade_${now}_${Math.random().toString(36).slice(2, 7)}`,
+            text: tradeSummary,
+            type: 'log',
+            timestamp: now,
+          },
+        ],
+      };
     }
 
     case 'FAST_FORWARD': {
