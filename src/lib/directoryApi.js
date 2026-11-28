@@ -322,7 +322,7 @@ export async function fetchTeamsForAuction(auctionId) {
   }
 }
 
-const HISTORY_TTL_MS = 3 * 60 * 1000; // 3 minutes in localStorage
+const HISTORY_TTL_MS = 5 * 60 * 1000; // 5 minutes in localStorage
 
 /** Fetch a user's recent auctions history with 3-minute persistent cache */
 export async function fetchUserHistory(userId) {

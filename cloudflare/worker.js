@@ -273,7 +273,7 @@ export default {
         });
 
         const response = json({ data: formatted, activeCount: liveActiveCount }, 200, {
-          'Cache-Control': 'public, max-age=10, s-maxage=15, stale-while-revalidate=30',
+          'Cache-Control': 'public, max-age=20, s-maxage=30, stale-while-revalidate=60',
         });
         ctx.waitUntil(cache.put(cacheKey, response.clone()));
         return response;
@@ -302,7 +302,7 @@ export default {
         };
 
         const response = json(data, 200, {
-          'Cache-Control': 'public, max-age=30, s-maxage=30, stale-while-revalidate=60',
+          'Cache-Control': 'public, max-age=45, s-maxage=60, stale-while-revalidate=120',
         });
         ctx.waitUntil(cache.put(cacheKey, response.clone()));
         return response;
@@ -720,7 +720,8 @@ Respond ONLY with valid JSON in this exact structure without markdown:
 
         const { results: teamRows } = await env.DB.prepare(
           `SELECT t.*, a.settings AS auction_settings, a.status AS auction_status, 
-                  a.auction_type, a.overseas_limit, a.squad_limit, a.server AS auction_server
+                  a.auction_type, a.overseas_limit, a.squad_limit, a.server AS auction_server,
+                  a.ai_analysis AS auction_ai_analysis
            FROM teams t
            LEFT JOIN auctions a ON t.auction_id = a.id
            WHERE t.user_id = ?
@@ -730,6 +731,16 @@ Respond ONLY with valid JSON in this exact structure without markdown:
 
         const formatted = (teamRows || []).map((t) => {
           const auctionSettings = parseJsonField(t.auction_settings, {});
+          const isCompleted = t.auction_status === 'completed';
+          const rawFinalTeams = isCompleted && Array.isArray(auctionSettings.finalTeams)
+            ? auctionSettings.finalTeams.map((ft) => ({
+                teamId: ft.team_id || ft.teamId,
+                teamName: ft.team_name || ft.teamName,
+                squad: parseJsonField(ft.squad, ft.squad || []),
+              }))
+            : null;
+          const aiAnalysis = isCompleted ? parseJsonField(t.auction_ai_analysis, null) : null;
+
           return {
             id: t.id,
             roomId: t.auction_id,
@@ -743,12 +754,14 @@ Respond ONLY with valid JSON in this exact structure without markdown:
             overseasLimit: t.overseas_limit || 8,
             squadLimit: t.squad_limit || 25,
             squad: parseJsonField(t.squad, []),
+            ...(rawFinalTeams ? { finalTeams: rawFinalTeams } : {}),
+            ...(aiAnalysis ? { aiAnalysis } : {}),
             createdAt: t.created_at,
           };
         });
 
         return json({ data: formatted }, 200, {
-          'Cache-Control': 'private, max-age=60, stale-while-revalidate=120',
+          'Cache-Control': 'private, max-age=120, stale-while-revalidate=300',
         });
       }
 

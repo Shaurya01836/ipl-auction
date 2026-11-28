@@ -1102,7 +1102,7 @@ const LandingPage = () => {
               </div>
 
               {/* User Profile and Logout */}
-              <div className="flex items-center gap-2 sm:gap-3 pb-3 px-4 sm:pb-3.5 sm:px-0 self-start sm:self-auto">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3 pb-3 px-4 sm:pb-3.5 sm:px-0 self-start sm:self-auto">
                 {user.photoURL && (
                   <img
                     src={user.photoURL}
@@ -1113,6 +1113,12 @@ const LandingPage = () => {
                 <span className="text-[10px] font-black text-gray-300 uppercase tracking-widest">
                   {user.displayName}
                 </span>
+                <Link
+                  to="/profile"
+                  className="px-2.5 py-1 bg-white/5 hover:bg-emerald-500/20 border border-white/10 hover:border-emerald-500/30 rounded-lg text-[9px] font-black text-emerald-300 uppercase tracking-widest transition-all"
+                >
+                  Profile
+                </Link>
                 <button
                   onClick={logout}
                   className="px-2.5 py-1 bg-white/5 hover:bg-red-500/20 border border-white/10 hover:border-red-500/30 rounded-lg text-[9px] font-black text-gray-400 hover:text-red-400 uppercase tracking-widest transition-all cursor-pointer"

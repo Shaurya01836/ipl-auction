@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { toPng } from 'html-to-image';
+import BidPaddleSvg from '../components/BidPaddleSvg';
 import { TEAM_SLOGANS } from '../data/slogans';
 import confetti from 'canvas-confetti';
 import { useParams, useNavigate, Navigate } from 'react-router-dom';
@@ -1676,6 +1677,17 @@ const AuctionRoom = () => {
                                                    <span className="inline-flex items-center leading-none bg-white/5 border border-white/10 text-slate-300 text-[6.5px] sm:text-[9px] font-pixel px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full uppercase tracking-widest">
                                                       {currentPlayer.type}
                                                    </span>
+                                                   {typeof currentPlayer.rating === 'number' && currentPlayer.rating > 0 && (
+                                                      <span className={`inline-flex items-center leading-none text-[6.5px] sm:text-[9px] font-pixel px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full uppercase tracking-widest border ${
+                                                         currentPlayer.rating >= 88
+                                                            ? 'bg-amber-500/20 border-amber-400/40 text-amber-200'
+                                                            : currentPlayer.rating >= 80
+                                                            ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
+                                                            : 'bg-white/5 border-white/15 text-slate-200'
+                                                      }`}>
+                                                         OVR {currentPlayer.rating}
+                                                      </span>
+                                                   )}
                                                 </div>
                                                 <h2 
                                                    className="text-base sm:text-2xl md:text-3xl lg:text-4xl font-pixel tracking-tight text-white leading-tight truncate drop-shadow-[0_2px_12px_rgba(255,255,255,0.08)]" 
@@ -1739,8 +1751,8 @@ const AuctionRoom = () => {
                                                    <span className="text-[7.5px] sm:text-[9px] xl:text-[10px] font-black text-gray-500 uppercase tracking-widest block mb-0.5 sm:mb-1">
                                                       Current Bid
                                                    </span>
-                                                   <div className="flex items-center gap-1.5 sm:gap-3 flex-wrap">
-                                                      <span className="text-lg xs:text-xl sm:text-xl xl:text-3xl font-extrabold text-white leading-none whitespace-nowrap">
+                                                   <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                                                      <span className="text-lg xs:text-xl sm:text-xl xl:text-3xl font-extrabold text-white leading-none whitespace-nowrap shrink-0">
                                                          {displayAuctionState?.currentBid == null ? '—' : formatPurse(displayAuctionState.currentBid, roomMode)}
                                                       </span>
                                                       {displayAuctionState?.highBidderTeamId ? (() => {
@@ -1748,28 +1760,45 @@ const AuctionRoom = () => {
                                                          const shortName = bidderTeam?.id || displayAuctionState.highBidderTeamId;
                                                          const fullName = bidderTeam?.name || shortName;
                                                          const rawBidderName = displayAuctionState?.highBidderName || shortName;
-                                                         const bidderName = rawBidderName.length > 22 ? `${rawBidderName.slice(0, 22)}...` : rawBidderName;
 
                                                          return (
-                                                            <div
-                                                               className="flex items-center gap-1.5 sm:gap-2 bg-white/5 border border-white/10 px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-lg sm:rounded-xl max-w-[140px] sm:max-w-[240px] md:max-w-[280px]"
-                                                               title={`${rawBidderName} (${fullName})`}
-                                                            >
-                                                               <div className="w-4 h-4 sm:w-6 sm:h-6 rounded-md sm:rounded-lg bg-white/5 border border-white/10 p-0.5 flex items-center justify-center shrink-0">
-                                                                  <img src={bidderTeam?.logo} alt="High Bidder Team Logo" className="w-full h-full object-contain" />
+                                                            <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1">
+                                                               {/* Fixed-size paddle stage: never shifts with name length */}
+                                                               <div className="w-11 h-11 sm:w-14 sm:h-14 shrink-0 flex items-center justify-center overflow-visible">
+                                                                  <motion.div
+                                                                     key={`${shortName}-${displayAuctionState?.currentBid}`}
+                                                                     initial={{ y: 14, rotate: -14, scale: 0.78, opacity: 0.35 }}
+                                                                     animate={{ y: 0, rotate: 0, scale: 1, opacity: 1 }}
+                                                                     transition={{ type: 'spring', stiffness: 420, damping: 20, mass: 0.7 }}
+                                                                     className="origin-bottom transform-gpu"
+                                                                  >
+                                                                     <BidPaddleSvg
+                                                                        teamId={shortName}
+                                                                        teamColor={bidderTeam?.color || '#2563eb'}
+                                                                        logoSrc={bidderTeam?.logo}
+                                                                        className="w-11 h-11 sm:w-14 sm:h-14 drop-shadow-[0_6px_14px_rgba(0,0,0,0.7)]"
+                                                                     />
+                                                                  </motion.div>
                                                                </div>
-                                                               <div className="flex flex-col min-w-0 text-left">
-                                                                  <span className="text-[7px] sm:text-[8px] font-pixel text-slate-400 uppercase tracking-widest truncate leading-tight">
-                                                                     {shortName}
+
+                                                               {/* Separate truncated franchise + bidder pill */}
+                                                               <div
+                                                                  className="min-w-0 flex-1 max-w-[125px] xs:max-w-[165px] sm:max-w-[210px] md:max-w-[250px] bg-white/5 border border-white/10 px-2 sm:px-3 py-1 sm:py-1.5 rounded-xl flex flex-col justify-center overflow-hidden"
+                                                                  style={{ borderColor: bidderTeam?.color ? `${bidderTeam.color}55` : undefined }}
+                                                                  title={`${rawBidderName} (${fullName})`}
+                                                               >
+                                                                  <span className="text-[7px] sm:text-[8.5px] font-pixel text-slate-300 uppercase tracking-widest truncate leading-tight">
+                                                                     <span className="sm:hidden">{shortName}</span>
+                                                                     <span className="hidden sm:inline">{fullName}</span>
                                                                   </span>
-                                                                  <span className="text-[8px] sm:text-[9.5px] md:text-[10px] font-black text-white uppercase tracking-wider truncate leading-tight">
-                                                                     {bidderName}
+                                                                  <span className="text-[9px] sm:text-[10px] md:text-[11px] font-black text-white uppercase tracking-wider truncate leading-tight mt-0.5">
+                                                                     {rawBidderName}
                                                                   </span>
                                                                </div>
                                                             </div>
                                                          );
                                                       })() : (
-                                                         <span className="text-[8px] sm:text-[9px] font-bold text-gray-500 uppercase tracking-widest bg-white/[0.02] border border-white/5 px-2 py-0.5 sm:py-1 rounded-lg">
+                                                         <span className="text-[8px] sm:text-[9px] font-bold text-gray-500 uppercase tracking-widest bg-white/[0.02] border border-white/5 px-2 py-0.5 sm:py-1 rounded-lg shrink-0">
                                                             No Bids
                                                          </span>
                                                       )}

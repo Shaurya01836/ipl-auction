@@ -19,6 +19,7 @@ const PrivacyPolicy   = lazy(() => import('./pages/PrivacyPolicy'))
 const TermsConditions = lazy(() => import('./pages/TermsConditions'))
 const PhotoCredits    = lazy(() => import('./pages/PhotoCredits'))
 const AdminPanel      = lazy(() => import('./pages/AdminPanel'))
+const Profile         = lazy(() => import('./pages/Profile'))
 const promoModules    = import.meta.env.DEV ? import.meta.glob('./pages/PromoGenerator.jsx') : {}
 const PromoGenerator  = promoModules['./pages/PromoGenerator.jsx'] ? lazy(promoModules['./pages/PromoGenerator.jsx']) : null
 const NotFound        = lazy(() => import('./pages/NotFound'))
@@ -86,6 +87,9 @@ function App() {
                   } />
                   <Route path="/summary/:id" element={
                     <Suspense fallback={<PageFallback />}><AuctionSummary /></Suspense>
+                  } />
+                  <Route path="/profile" element={
+                    <Suspense fallback={<PageFallback />}><Profile /></Suspense>
                   } />
                   {import.meta.env.DEV && PromoGenerator && (
                     <Route path="/promo" element={
