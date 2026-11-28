@@ -14,8 +14,7 @@ import {
   fetchUserHistory,
   deleteUserHistoryEntry,
   deleteAuctionRecord,
-  getPublicRooms,
-  fetchPlatformStats,
+  findMatchmakingRoom,
 } from "../lib/directoryApi";
 import { generateRoomCode, normalizeRoomCode, generateSoloRoomCode } from "../lib/roomCodes";
 import { ref, remove } from "firebase/database";
@@ -340,44 +339,7 @@ const LandingPage = () => {
     setPreferredServer(selectedServer);
   }, [selectedServer]);
 
-  // Live Public Rooms state (Cloudflare D1 directory)
-  const [publicRooms, setPublicRooms] = useState([]);
-  const [publicRoomsLoading, setPublicRoomsLoading] = useState(false);
-  const [publicRoomsError, setPublicRoomsError] = useState(null);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [filterMode, setFilterMode] = useState("all");
-
-  const filteredPublicRooms = useMemo(() => {
-    return publicRooms.filter((room) => {
-      const q = searchQuery.toLowerCase().trim();
-      const matchesSearch =
-        !q ||
-        (room.id && room.id.toLowerCase().includes(q)) ||
-        (room.hostName && room.hostName.toLowerCase().includes(q));
-
-      const matchesMode =
-        filterMode === "all" ||
-        (room.type || "mega").toLowerCase() === filterMode.toLowerCase();
-
-      const matchesServer =
-        normalizeServer(room.server) === normalizeServer(selectedServer);
-
-      const matchesHostOnline = room.hostOnline !== false;
-
-      return matchesSearch && matchesMode && matchesServer && matchesHostOnline;
-    });
-  }, [publicRooms, searchQuery, filterMode, selectedServer]);
-
-  // Client-side active room count for the selected server
-  const serverRoomsCount = useMemo(() => {
-    return publicRooms.filter(
-      (room) =>
-        normalizeServer(room.server) === normalizeServer(selectedServer) &&
-        room.hostOnline !== false
-    ).length;
-  }, [publicRooms, selectedServer]);
-
-  // Aggregated platform stats (zero row egress — HEAD count query only)
+  // Aggregated platform stats
   const [auctionStats, setAuctionStats] = useState({
     activeCount: 0,
     totalRecent: 0,
@@ -446,52 +408,9 @@ const LandingPage = () => {
     }
   }, []);
 
-  // fetchAuctionStats is retained for manual refreshes; mount sync is handled by fetchPublicRoomsList
-
-  // Fetch active public rooms & synced stats from Cloudflare D1
-  const fetchPublicRoomsList = useCallback(async (force = false) => {
-    setPublicRoomsLoading(true);
-    setPublicRoomsError(null);
-    try {
-      const rooms = await getPublicRooms(force);
-      setPublicRooms(rooms || []);
-      // Sync activeCount without firing an extra request (reads from consolidated cache)
-      const stats = await fetchPlatformStats(false);
-      if (stats?.activeCount !== undefined) {
-        setAuctionStats(stats);
-      }
-    } catch (err) {
-      console.warn("[landing] Failed to load public rooms", err);
-      setPublicRoomsError("Failed to load public rooms");
-    } finally {
-      setPublicRoomsLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    fetchPublicRoomsList();
-  }, [fetchPublicRoomsList]);
-
-  const handleJoinPublicRoom = async (room) => {
-    if (!room?.id || isSubmitting) return;
-    try {
-      setIsSubmitting(true);
-      setError("");
-      const displayName = user?.displayName || "Manager";
-      const resolvedServer = await joinRoomDb(room.id, user.uid, {
-        name: displayName,
-        team: "",
-      });
-      const actualServer = resolvedServer || room.server || selectedServer;
-      setSelectedServer(actualServer);
-      navigate(withServerParam(`/lobby/${room.id}`, actualServer));
-    } catch (err) {
-      console.error("[public-rooms] Failed to join:", err);
-      setError(err.message || "Failed to join room. It might be full or closed.");
-      setTimeout(() => setError(""), 4000);
-      setIsSubmitting(false);
-    }
-  };
+    fetchAuctionStats();
+  }, [fetchAuctionStats]);
 
   // Fetch auction history directly from Directory API
   const historyRequestRef = useRef(false);
@@ -723,6 +642,29 @@ const LandingPage = () => {
           }
         }
 
+        // BGMI-style Quick Matchmaking: try joining an open compatible lobby first
+        if (isPublicRoom && !playSolo) {
+          const match = await findMatchmakingRoom({
+            mode: auctionType,
+            preferredTeam: selectedTeam,
+            userId: user.uid,
+          });
+          if (match?.action === "join" && match.roomId) {
+            try {
+              const resolvedServer = await joinRoomDb(match.roomId, user.uid, {
+                name: displayName,
+                team: match.teamAvailable === false ? "" : selectedTeam,
+              });
+              const actualServer = resolvedServer || match.server || selectedServer;
+              setSelectedServer(actualServer);
+              navigate(withServerParam(`/lobby/${match.roomId}`, actualServer));
+              return;
+            } catch {
+              // Room filled/closed between matchmake and join; fall through to create a fresh lobby
+            }
+          }
+        }
+
         let newRoomId = null;
         let result = null;
 
@@ -738,6 +680,7 @@ const LandingPage = () => {
               auctionType,
               isPublicRoom,
               selectedServer,
+              { isMatchmaking: Boolean(isPublicRoom && !playSolo) },
             );
             newRoomId = candidate;
             break;
@@ -1078,15 +1021,6 @@ const LandingPage = () => {
                   }`}
                 >
                   <span>Join</span>
-                  <span
-                    className={`px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold leading-none transition-colors ${
-                      activeTab === "join"
-                        ? "bg-white/20 text-white"
-                        : "bg-white/5 text-gray-400"
-                    }`}
-                  >
-                    {serverRoomsCount}
-                  </span>
                 </button>
                 <button
                   type="button"
@@ -1345,10 +1279,10 @@ const LandingPage = () => {
                       <div className="min-w-0">
                         <h3 className="text-[10px] font-black uppercase text-white tracking-wider flex items-center gap-1.5">
                           <Globe size={13} className="text-slate-400" />
-                          Public Lobby
+                          Quick Match
                         </h3>
                         <p className="text-[8px] sm:text-[8.5px] text-gray-400 truncate">
-                          {isPublicRoom ? "Visible in directory for all players" : "Private room (code only)"}
+                          {isPublicRoom ? "Auto-assigns online lobby + bots" : "Private room (invite code only)"}
                         </p>
                       </div>
                       <button
@@ -1394,7 +1328,7 @@ const LandingPage = () => {
                         <span>Wait {cooldownRemaining}s to Create</span>
                       ) : (
                         <>
-                          <span>{playSolo ? "Start Solo Auction" : "Start Auction"}</span>
+                          <span>{playSolo ? "Start Solo Auction" : isPublicRoom ? "Find Match" : "Create Private Room"}</span>
                           <ChevronRight
                             size={15}
                             className="group-hover/submit:translate-x-1 transition-transform"
@@ -1464,149 +1398,6 @@ const LandingPage = () => {
                     </div>
                   </button>
                 </form>
-
-                {/* Public Lobbies Directory Section */}
-                <div className="relative py-1 sm:py-2 flex items-center justify-center">
-                  <div className="absolute inset-0 flex items-center">
-                    <div className="w-full border-t border-white/5" />
-                  </div>
-                  <span className="relative bg-[#0c0d10] px-3 sm:px-4 text-[8px] sm:text-[9px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-1.5">
-                    Or join a public lobby ({serverRoomsCount})
-                  </span>
-                </div>
-
-                <div className="space-y-2.5 sm:space-y-3 pt-0 sm:pt-1">
-                  <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center justify-between">
-                    <div className="relative w-full sm:flex-1 flex gap-2">
-                      <input
-                        type="text"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Search room code or manager..."
-                        className="w-full bg-white/[0.03] border border-white/10 focus:border-white/30 rounded-xl px-3 sm:px-3.5 py-1.5 sm:py-2 text-[10px] sm:text-xs text-white placeholder:text-gray-400 focus:outline-none transition-all font-medium"
-                      />
-                      <button
-                        type="button"
-                        onClick={fetchPublicRoomsList}
-                        disabled={publicRoomsLoading}
-                        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-[8px] sm:text-[9px] font-black uppercase tracking-widest text-gray-300 hover:text-white hover:bg-white/10 transition-all disabled:opacity-40 cursor-pointer shrink-0"
-                        title="Refresh Lobbies"
-                      >
-                        <RefreshCw
-                          size={10}
-                          className={publicRoomsLoading ? "animate-spin text-emerald-400" : ""}
-                        />
-                        Refresh
-                      </button>
-                    </div>
-
-                    <div className="flex items-center gap-1 w-full sm:w-auto overflow-x-auto custom-scrollbar no-scrollbar py-0.5">
-                      {[
-                        { id: "all", label: "All" },
-                        { id: "mega", label: "Mega" },
-                        { id: "mini", label: "Mini" },
-                        { id: "sprint11", label: "11-Classic" },
-                        { id: "sprint5", label: "5-Sprint" },
-                        { id: "legends", label: "Legends" },
-                        { id: "hundred", label: "The Hundred" },
-                      ].map((mode) => (
-                        <button
-                          key={mode.id}
-                          type="button"
-                          onClick={() => setFilterMode(mode.id)}
-                          className={`px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[8px] sm:text-[9px] font-bold uppercase tracking-wider transition-all cursor-pointer shrink-0 ${
-                            filterMode === mode.id
-                              ? "bg-white/10 text-white border border-white/20"
-                              : "bg-transparent text-gray-400 hover:text-gray-300 border border-transparent"
-                          }`}
-                        >
-                          {mode.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {publicRoomsLoading ? (
-                    <div className="flex flex-col items-center justify-center h-[280px] sm:h-[340px] text-gray-400">
-                      <Loader2
-                        size={20}
-                        className="animate-spin mb-2 text-slate-400"
-                      />
-                      <p className="text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-gray-400">
-                        Scanning active rooms...
-                      </p>
-                    </div>
-                  ) : filteredPublicRooms.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center h-[280px] sm:h-[340px] text-center bg-white/[0.01] border border-white/5 rounded-xl sm:rounded-2xl p-4">
-                      <p className="text-[10px] sm:text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">
-                        No Active Public Lobbies
-                      </p>
-                      <p className="text-[9px] sm:text-[10px] text-gray-400 font-medium max-w-xs">
-                        No open public rooms on {getServerMeta(selectedServer).label} right now. Create one to get started!
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="h-[280px] sm:h-[340px] overflow-y-auto custom-scrollbar pr-1 space-y-1.5 sm:space-y-2">
-                      {filteredPublicRooms.map((room) => (
-                        <div
-                          key={room.id}
-                          className="p-2 sm:p-3 bg-white/[0.02] hover:bg-white/[0.05] border border-white/5 hover:border-white/10 rounded-xl transition-all duration-200 flex flex-row items-center justify-between gap-2 sm:gap-3 group"
-                        >
-                          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-1.5">
-                                <h2 className="text-[10px] sm:text-xs font-bold text-white tracking-tight truncate max-w-[96px] xs:max-w-[160px] sm:max-w-none">
-                                  {room.hostName}'s Room -
-                                </h2>
-                                <span className="text-white font-mono font-bold text-[9px] sm:text-xs tracking-wider shrink-0">
-                                  {room.id}
-                                </span>
-                              </div>
-
-                              <div className="flex items-center gap-1 sm:gap-1.5 text-[8px] sm:text-[10px] text-gray-400 font-medium mt-0.5 truncate">
-                                <span className="px-1.5 py-0.5 rounded font-black text-[7px] sm:text-[8px] uppercase tracking-wider bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 shrink-0">
-                                  WAITING
-                                </span>
-
-                                <span className="shrink-0">•</span>
-                                <span className="text-gray-400 truncate">
-                                  {room.type === "legends"
-                                    ? "Legends"
-                                    : room.type === "hundred"
-                                      ? "The Hundred"
-                                    : room.type === "mini"
-                                    ? "IPL 2027 Mini"
-                                    : room.type === "sprint5"
-                                    ? "5-Sprint"
-                                    : room.type === "sprint11"
-                                      ? "11-Classic"
-                                      : "Mega"}
-                                </span>
-                                <span className="shrink-0">•</span>
-                                <span className="text-gray-500 truncate">
-                                  {getServerMeta(room.server).shortLabel}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-
-                          <button
-                            type="button"
-                            disabled={isSubmitting}
-                            onClick={() => handleJoinPublicRoom(room)}
-                            className="px-2.5 sm:px-4 py-1.5 sm:py-2 bg-white/10 hover:bg-white/20 border border-white/10 text-white font-black text-[8px] sm:text-[10px] uppercase tracking-wider rounded-lg transition-all active:scale-95 flex items-center gap-1 shrink-0 cursor-pointer shadow-md disabled:opacity-50"
-                          >
-                            <span>Join</span>
-                            <ChevronRight
-                              size={12}
-                              className="group-hover:translate-x-0.5 transition-transform"
-                            />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
               </div>
             )}
 

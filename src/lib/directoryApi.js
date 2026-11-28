@@ -132,6 +132,25 @@ export async function getPublicRooms(force = false) {
 }
 
 /**
+ * BGMI-style franchise-aware matchmaking: finds an open waiting room where
+ * preferredTeam is still unclaimed, or signals { action: 'create' }.
+ */
+export async function findMatchmakingRoom({ mode = 'mega', preferredTeam = null, userId = null } = {}) {
+  try {
+    return await request('/api/matchmake', {
+      method: 'POST',
+      body: JSON.stringify({ mode, preferredTeam, userId }),
+      headers: {
+        'X-CrickAuction-Client': 'crickauction-web',
+      },
+    });
+  } catch (err) {
+    console.warn('[directoryApi] Matchmake fallback to create', err);
+    return { action: 'create' };
+  }
+}
+
+/**
  * Lightweight platform stats.
  * Uses consolidated cache from getPublicRooms or queries /api/stats (cached 60s).
  */

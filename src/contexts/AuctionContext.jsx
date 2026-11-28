@@ -24,6 +24,7 @@ import { calculateCustomTeamState } from '../data/retentions';
 import { pickRandomBotName, getTeamsForMode, findTeamById } from '../data/teams';
 import { evaluateBotBid } from '../lib/botEngine';
 import { isSoloBotRoom, simulateBotLot, simulateRemainingAuction } from '../lib/botSimulation';
+import { MATCHMAKING_COUNTDOWN_MS, getNextMatchmakingHost } from '../lib/matchmaking';
 import { 
   ref, 
   set, 
@@ -199,6 +200,7 @@ export const AuctionProvider = ({ children }) => {
     auctionType = 'mega',
     isPublic = true,
     server = DEFAULT_AUCTION_SERVER,
+    options = {},
   ) => {
     if (isLocalRoom(roomId, server)) {
       return;
@@ -276,6 +278,8 @@ export const AuctionProvider = ({ children }) => {
       status: 'waiting',
       auctionType,
       isPublic: !!isPublic,
+      isMatchmaking: !!options.isMatchmaking,
+      ...(options.isMatchmaking ? { matchmakingEndsAt: Date.now() + MATCHMAKING_COUNTDOWN_MS } : {}),
       squadLimit,
       overseasLimit,
       server: actualServer,
@@ -1507,7 +1511,14 @@ export const AuctionProvider = ({ children }) => {
       squadCount: toFiniteNumber(playerExists?.squadCount, 0),
     };
 
-    const updatedPlayers = mergeRoomPlayer(existingPlayers, updatedPlayer);
+    const evictBot = (list) =>
+      playerDetails.team
+        ? mapRoomPlayers(list, (p) => p).filter(
+            (p) => !((p.isBot || String(p.id || '').startsWith('bot_')) && p.team === playerDetails.team),
+          )
+        : list;
+
+    const updatedPlayers = mergeRoomPlayer(evictBot(existingPlayers), updatedPlayer);
 
     // Update RTDB (0 Firestore cost in lobby!). If the RTDB room node was
     // missing, write the full directory/Firestore snapshot so joinAuction does
@@ -1519,8 +1530,11 @@ export const AuctionProvider = ({ children }) => {
       // Transaction on the roster only: two managers joining at once must both
       // survive, and the rule for room/players allows any member to write it.
       await runTransactionRtdb(ref(rtdb, `auctions/${roomId}/room/players`), (currentPlayers) =>
-        mergeRoomPlayer(currentPlayers, updatedPlayer),
+        mergeRoomPlayer(evictBot(currentPlayers), updatedPlayer),
       );
+    }
+    if (playerDetails.team) {
+      remove(ref(rtdb, `auctions/${roomId}/teams/${roomId}_bot_${playerDetails.team}`)).catch(() => {});
     }
 
     // Create/Update team in RTDB if team is provided
@@ -2001,9 +2015,29 @@ export const AuctionProvider = ({ children }) => {
           const hostOnline = !!currentPresences[currentRoomData.hostId]?.online;
           const isReporter = !reporterId || reporterId === userId;
           if (hostWasOnline === true && !hostOnline && isReporter) {
-            void pauseLiveLot(roomRtdb, auctionId, getSyncedTime());
-            if (currentRoomData.status === 'active') {
-              updateAuctionRecord(auctionId, { status: 'paused' }).catch(() => {});
+            if (currentRoomData.status === 'waiting' && currentRoomData.isMatchmaking) {
+              const playersWithPresence = (currentRoomData.players || []).map((p) => ({
+                ...p,
+                isOnline: p?.id ? Boolean(currentPresences[p.id]?.online) : false,
+              }));
+              const nextHost = getNextMatchmakingHost(playersWithPresence, currentRoomData.hostId);
+              if (nextHost) {
+                const updatedPlayers = (currentRoomData.players || []).map((p) => ({
+                  ...p,
+                  isHost: p.id === nextHost.id,
+                }));
+                updateRtdb(ref(roomRtdb, `auctions/${auctionId}/room`), {
+                  hostId: nextHost.id,
+                  hostName: nextHost.name || 'Manager',
+                  players: updatedPlayers,
+                }).catch(() => {});
+                syncHostOnline(true);
+              }
+            } else {
+              void pauseLiveLot(roomRtdb, auctionId, getSyncedTime());
+              if (currentRoomData.status === 'active') {
+                updateAuctionRecord(auctionId, { status: 'paused' }).catch(() => {});
+              }
             }
           }
           hostWasOnline = hostOnline;
@@ -2444,12 +2478,15 @@ export const AuctionProvider = ({ children }) => {
 
     // Transaction on the roster only: a concurrent join/kick must not be lost.
     await runTransactionRtdb(ref(rtdb, `auctions/${roomId}/room/players`), (currentPlayers) =>
-      mapRoomPlayers(currentPlayers, (p) =>
-        p.id === userId
-          ? { ...p, team: newTeamId, teamName: teamDetails?.name || 'Unknown' }
-          : p,
-      ),
+      mapRoomPlayers(currentPlayers, (p) => p)
+        .filter((p) => !((p.isBot || String(p.id || '').startsWith('bot_')) && p.team === newTeamId))
+        .map((p) =>
+          p.id === userId
+            ? { ...p, team: newTeamId, teamName: teamDetails?.name || 'Unknown' }
+            : p,
+        ),
     );
+    remove(ref(rtdb, `auctions/${roomId}/teams/${roomId}_bot_${newTeamId}`)).catch(() => {});
 
     // Update RTDB team node (0 Firestore cost in lobby!)
     const isMini = data?.auctionType === 'mini';
@@ -2905,6 +2942,13 @@ export const AuctionProvider = ({ children }) => {
     }, delayMs);
   }, [currentAuction, user, roomTeams, placeBotBid, getSyncedTime, cancelBotTimer]);
 
+  const resetMatchmakingTimer = useCallback(async (roomId) => {
+    if (!roomId || isLocalRoom(roomId, currentAuction?.server)) return;
+    await updateRtdb(ref(rtdb, `auctions/${roomId}/room`), {
+      matchmakingEndsAt: Date.now() + MATCHMAKING_COUNTDOWN_MS,
+    });
+  }, [currentAuction?.server]);
+
   const value = {
     currentAuction,
     team,
@@ -2918,6 +2962,7 @@ export const AuctionProvider = ({ children }) => {
     updatePlayerTeam,
     updateRoomSettings,
     startAuction,
+    resetMatchmakingTimer,
     endPlayerAuction,
     pauseAuction,
     resumeAuction,

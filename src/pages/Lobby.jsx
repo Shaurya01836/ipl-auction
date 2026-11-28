@@ -65,7 +65,7 @@ const Lobby = () => {
   useDocumentTitle(`Lobby ${id ? `#${id}` : ''} | CrickAuction`, 'Live franchise team selection and auction hub.', true);
   const { server, ready: serverReady } = useRoomServer(id);
   const { user, loginWithGoogle, loginAsGuest, loading: authLoading } = useAuth();
-  const { joinAuction, currentAuction, loading: auctionLoading, messages, kickPlayer, updatePlayerTeam, startAuction, joinRoomDb, removeBotTeam, fillEmptyTeamsWithBots } = useAuction();
+  const { joinAuction, currentAuction, loading: auctionLoading, messages, kickPlayer, updatePlayerTeam, startAuction, resetMatchmakingTimer, joinRoomDb, addBotTeam, removeBotTeam, fillEmptyTeamsWithBots } = useAuction();
   const navigate = useNavigate();
 
   const [activeTab, setActiveTab] = useState('players');
@@ -87,6 +87,7 @@ const Lobby = () => {
 
   const isAdmin = currentAuction?.hostId === user?.uid;
   const [showExitConfirm, setShowExitConfirm] = useState(false);
+  const [matchmakingSecondsLeft, setMatchmakingSecondsLeft] = useState(null);
 
   const handleExitRequest = () => {
     if (isAdmin && currentAuction?.status === 'waiting') {
@@ -127,9 +128,46 @@ const Lobby = () => {
   const players = currentAuction?.players || [];
   const teamCount = countAuctionTeams(players);
   const canStartAuction = teamCount >= MIN_TEAMS_TO_START;
+  const isMatchmakingLobby = Boolean(currentAuction?.isMatchmaking && currentAuction?.status === 'waiting');
+  const humanPlayersCount = players.filter((p) => p && !String(p.id || '').startsWith('bot_')).length;
+  const lastHumanChangeRef = useRef(Date.now());
+  const playersRef = useRef(players);
+  playersRef.current = players;
+
+  useEffect(() => {
+    lastHumanChangeRef.current = Date.now();
+  }, [humanPlayersCount]);
+
+  useEffect(() => {
+    if (!isMatchmakingLobby || !isAdmin || !matchmakingSecondsLeft || matchmakingSecondsLeft <= 0 || humanPlayersCount < 2) return;
+    const interval = setInterval(() => {
+      if (Date.now() - lastHumanChangeRef.current < 5500) return;
+      const currentList = playersRef.current || [];
+      const taken = new Set(currentList.map((p) => p.team).filter(Boolean));
+      const freeTeams = getTeamsForMode(currentAuction?.auctionType).filter((t) => !taken.has(t.id));
+      if (freeTeams.length === 0) return;
+      const pick = freeTeams[Math.floor(Math.random() * freeTeams.length)];
+      addBotTeam(id, pick.id).catch(() => {});
+    }, 6000);
+    return () => clearInterval(interval);
+  }, [isMatchmakingLobby, isAdmin, matchmakingSecondsLeft, currentAuction?.auctionType, id, addBotTeam]);
+
+  useEffect(() => {
+    if (!isMatchmakingLobby || !currentAuction?.matchmakingEndsAt) {
+      setMatchmakingSecondsLeft(null);
+      return;
+    }
+    const tick = () => {
+      const rem = Math.max(0, Math.ceil((currentAuction.matchmakingEndsAt - Date.now()) / 1000));
+      setMatchmakingSecondsLeft(rem);
+    };
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [isMatchmakingLobby, currentAuction?.matchmakingEndsAt]);
 
   const teamAssignments = players.reduce((acc, p) => {
-    if (p.team) acc[p.team] = p.name;
+    if (p.team && !p.isBot && !String(p.id || '').startsWith('bot_')) acc[p.team] = p.name;
     return acc;
   }, {});
 
@@ -641,6 +679,57 @@ const Lobby = () => {
           </div>
         )}
       </div>
+
+      {/* Matchmaking Countdown / Unavailable Banner */}
+      {isMatchmakingLobby && matchmakingSecondsLeft !== null && (
+        <div className="w-full max-w-6xl z-10 mb-3">
+          {matchmakingSecondsLeft > 0 ? (
+            <div className="rounded-2xl bg-[#0c0d10] border border-white/10 px-4 py-3 flex flex-wrap items-center justify-between gap-2 shadow-lg">
+              <div className="flex items-center gap-2.5">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="font-pixel text-[9px] sm:text-[10px] uppercase tracking-wider text-white">
+                  Finding Online Players • {humanPlayersCount}/{currentAuction?.auctionType === 'hundred' ? 8 : 10} Joined
+                </span>
+              </div>
+              <div className="flex items-center gap-3 text-xs font-mono">
+                <span className="text-slate-400 hidden sm:inline">Bots fill empty seats at 0:00</span>
+                <span className="px-2.5 py-1 rounded-lg bg-white/10 text-white font-bold">
+                  0:{String(matchmakingSecondsLeft).padStart(2, '0')}
+                </span>
+              </div>
+            </div>
+          ) : humanPlayersCount < 2 ? (
+            <div className="rounded-2xl bg-[#0c0d10] border border-amber-500/30 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
+              <div>
+                <div className="font-pixel text-[10px] uppercase tracking-wider text-amber-300">
+                  No Online Players Available Right Now
+                </div>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  No other managers joined this matchmaking window within 60 seconds.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => resetMatchmakingTimer(id)}
+                    className="px-3.5 py-2 rounded-xl bg-white text-black hover:bg-slate-200 font-pixel text-[9px] uppercase tracking-wider cursor-pointer active:scale-95 transition-all"
+                  >
+                    Retry (60s)
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleConfirmExitAndCancel}
+                  className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 font-pixel text-[9px] uppercase tracking-wider cursor-pointer active:scale-95 transition-all"
+                >
+                  Back to Home
+                </button>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      )}
 
       <motion.div
         {...enterProps({ opacity: 0, y: 30 }, { transition: { delay: 0.1 } })}

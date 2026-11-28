@@ -308,6 +308,61 @@ export default {
         return response;
       }
 
+      // --- 1.2 BGMI-Style Franchise-Aware Matchmaking ---
+      if (request.method === 'POST' && path === '/api/matchmake') {
+        const body = await request.json();
+        const mode = body.mode || 'mega';
+        const preferredTeam = body.preferredTeam ? String(body.preferredTeam).trim().toUpperCase() : null;
+        const maxTeams = mode === 'hundred' ? 8 : 10;
+        const tenMinutesAgo = Date.now() - 10 * 60 * 1000;
+
+        const { results } = await env.DB.prepare(
+          `SELECT id, server, auction_type, players, created_at
+           FROM auctions
+           WHERE is_public = 1 AND status = 'waiting' AND host_online = 1
+             AND auction_type = ? AND created_at >= ?
+           ORDER BY created_at ASC
+           LIMIT 15`
+        ).bind(mode, tenMinutesAgo).all();
+
+        let fallbackMatch = null;
+        for (const r of results || []) {
+          const players = parseJsonField(r.players, []);
+          const humans = Array.isArray(players)
+            ? players.filter((p) => p && !String(p.id || p.userId || '').startsWith('bot_'))
+            : [];
+          if (humans.length >= maxTeams) continue;
+
+          const taken = preferredTeam && Array.isArray(players) && players.some(
+            (p) =>
+              p?.team &&
+              !p.isBot &&
+              !String(p.id || p.userId || '').startsWith('bot_') &&
+              String(p.team).trim().toUpperCase() === preferredTeam,
+          );
+          if (!taken) {
+            return json({
+              action: 'join',
+              roomId: r.id,
+              server: r.server || 'server-1',
+              humanCount: humans.length,
+              teamAvailable: true,
+            });
+          }
+          if (!fallbackMatch) {
+            fallbackMatch = {
+              action: 'join',
+              roomId: r.id,
+              server: r.server || 'server-1',
+              humanCount: humans.length,
+              teamAvailable: false,
+            };
+          }
+        }
+
+        return json(fallbackMatch || { action: 'create' });
+      }
+
       // --- 2.0 AI Squad Rating & Analysis (Cached in D1) ---
       if (path.endsWith('/ai-rating')) {
         const id = path.replace('/api/auctions/', '').replace('/ai-rating', '').trim();
