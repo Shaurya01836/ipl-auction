@@ -1529,9 +1529,18 @@ export const AuctionProvider = ({ children }) => {
     } else {
       // Transaction on the roster only: two managers joining at once must both
       // survive, and the rule for room/players allows any member to write it.
-      await runTransactionRtdb(ref(rtdb, `auctions/${roomId}/room/players`), (currentPlayers) =>
+      const playersTx = await runTransactionRtdb(ref(rtdb, `auctions/${roomId}/room/players`), (currentPlayers) =>
         mergeRoomPlayer(evictBot(currentPlayers), updatedPlayer),
       );
+      if (data.isPublic && data.status === 'waiting' && playersTx.committed) {
+        const syncedPlayers = mapRoomPlayers(playersTx.snapshot.val(), (p) => ({
+          id: p.id,
+          name: p.name,
+          team: p.team || '',
+          isBot: Boolean(p.isBot),
+        }));
+        updateAuctionRecord(roomId, { players: syncedPlayers }).catch(() => {});
+      }
     }
     if (playerDetails.team) {
       remove(ref(rtdb, `auctions/${roomId}/teams/${roomId}_bot_${playerDetails.team}`)).catch(() => {});
@@ -2015,7 +2024,7 @@ export const AuctionProvider = ({ children }) => {
           const hostOnline = !!currentPresences[currentRoomData.hostId]?.online;
           const isReporter = !reporterId || reporterId === userId;
           if (hostWasOnline === true && !hostOnline && isReporter) {
-            if (currentRoomData.status === 'waiting' && currentRoomData.isMatchmaking) {
+            if (currentRoomData.status === 'waiting') {
               const playersWithPresence = (currentRoomData.players || []).map((p) => ({
                 ...p,
                 isOnline: p?.id ? Boolean(currentPresences[p.id]?.online) : false,
@@ -2477,7 +2486,7 @@ export const AuctionProvider = ({ children }) => {
     const teamDetails = findTeamById(newTeamId);
 
     // Transaction on the roster only: a concurrent join/kick must not be lost.
-    await runTransactionRtdb(ref(rtdb, `auctions/${roomId}/room/players`), (currentPlayers) =>
+    const playersTx = await runTransactionRtdb(ref(rtdb, `auctions/${roomId}/room/players`), (currentPlayers) =>
       mapRoomPlayers(currentPlayers, (p) => p)
         .filter((p) => !((p.isBot || String(p.id || '').startsWith('bot_')) && p.team === newTeamId))
         .map((p) =>
@@ -2487,6 +2496,15 @@ export const AuctionProvider = ({ children }) => {
         ),
     );
     remove(ref(rtdb, `auctions/${roomId}/teams/${roomId}_bot_${newTeamId}`)).catch(() => {});
+    if (data?.isPublic && data?.status === 'waiting' && playersTx.committed) {
+      const syncedPlayers = mapRoomPlayers(playersTx.snapshot.val(), (p) => ({
+        id: p.id,
+        name: p.name,
+        team: p.team || '',
+        isBot: Boolean(p.isBot),
+      }));
+      updateAuctionRecord(roomId, { players: syncedPlayers }).catch(() => {});
+    }
 
     // Update RTDB team node (0 Firestore cost in lobby!)
     const isMini = data?.auctionType === 'mini';
@@ -2689,6 +2707,8 @@ export const AuctionProvider = ({ children }) => {
     const rtdbRoomSnap = await get(ref(rtdb, `auctions/${roomId}/room`));
     if (!rtdbRoomSnap.exists()) return;
     const data = rtdbRoomSnap.val();
+    if (data?.status !== 'waiting') return;
+    if (user?.uid && data?.hostId && data.hostId !== user.uid) return;
     const teamDetails = findTeamById(teamId);
     if (!teamDetails) return;
 
@@ -2698,6 +2718,8 @@ export const AuctionProvider = ({ children }) => {
       ref(rtdb, `auctions/${roomId}/room/players`),
       (currentPlayers) => {
         const players = mapRoomPlayers(currentPlayers, (p) => p);
+        const hasHumans = players.some((p) => p && !p.isBot && !String(p.id || '').startsWith('bot_'));
+        if (!hasHumans) return; // abort if no humans remain
         if (players.some(p => p.id === botUserId || p.team === teamId)) return; // abort
         const botName = pickRandomBotName(players.map(p => p.name), Math.random, data?.auctionType);
         return [...players, {
@@ -2727,7 +2749,7 @@ export const AuctionProvider = ({ children }) => {
       ref(rtdb, `auctions/${roomId}/teams/${roomId}_${botUserId}`),
       (current) => current ?? teamDataToSet,
     );
-  }, []);
+  }, [user?.uid]);
 
   const removeBotTeam = useCallback(async (roomId, botUserId) => {
     if (isLocalRoom(roomId, currentAuction?.server)) return;

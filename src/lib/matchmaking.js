@@ -23,10 +23,7 @@ export function selectMatchmakingRoom(candidateRooms = [], {
   const preferredUpper = preferredTeam ? String(preferredTeam).trim().toUpperCase() : null;
   const excluded = new Set(Array.isArray(excludeServers) ? excludeServers : []);
 
-  let otherAvailable = null;
-  let preferredFallback = null;
-  let otherFallback = null;
-
+  let best = null;
   for (const room of candidateRooms) {
     if (!room || !room.id) continue;
     if (room.auction_type && room.auction_type !== mode) continue;
@@ -35,7 +32,9 @@ export function selectMatchmakingRoom(candidateRooms = [], {
     if (excluded.has(server)) continue;
 
     const players = Array.isArray(room.players) ? room.players : [];
-    const humans = players.filter((p) => p && !String(p.id || p.userId || '').startsWith('bot_'));
+    const humans = players.filter(
+      (p) => p && !p.isBot && !String(p.id || p.userId || '').startsWith('bot_'),
+    );
     if (humans.length >= cap) continue;
 
     const taken = Boolean(preferredUpper && players.some(
@@ -46,22 +45,35 @@ export function selectMatchmakingRoom(candidateRooms = [], {
         String(p.team).trim().toUpperCase() === preferredUpper,
     ));
 
-    const match = {
+    const candidate = {
       id: room.id,
       server,
       humanCount: humans.length,
       teamAvailable: !taken,
       switchedServer: Boolean(preferredServer && server !== preferredServer),
+      _isPreferred: !preferredServer || server === preferredServer,
     };
-    const isPreferred = !preferredServer || server === preferredServer;
 
-    if (!taken && isPreferred) return match;
-    if (!taken && !otherAvailable) otherAvailable = match;
-    else if (taken && isPreferred && !preferredFallback) preferredFallback = match;
-    else if (taken && !otherFallback) otherFallback = match;
+    if (!best) {
+      best = candidate;
+      continue;
+    }
+    if (candidate.teamAvailable !== best.teamAvailable) {
+      if (candidate.teamAvailable) best = candidate;
+      continue;
+    }
+    if (candidate.humanCount !== best.humanCount) {
+      if (candidate.humanCount > best.humanCount) best = candidate;
+      continue;
+    }
+    if (candidate._isPreferred !== best._isPreferred && candidate._isPreferred) {
+      best = candidate;
+    }
   }
 
-  return otherAvailable || preferredFallback || otherFallback || null;
+  if (!best) return null;
+  const { _isPreferred, ...result } = best;
+  return result;
 }
 
 /**

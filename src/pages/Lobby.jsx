@@ -129,28 +129,72 @@ const Lobby = () => {
   const teamCount = countAuctionTeams(players);
   const canStartAuction = teamCount >= MIN_TEAMS_TO_START;
   const isMatchmakingLobby = Boolean(currentAuction?.isMatchmaking && currentAuction?.status === 'waiting');
-  const humanPlayersCount = players.filter((p) => p && !String(p.id || '').startsWith('bot_')).length;
-  const lastHumanChangeRef = useRef(Date.now());
+  const isOnlineWaitingLobby = Boolean(
+    currentAuction?.status === 'waiting' && server !== 'local' && !String(id || '').startsWith('SOLO'),
+  );
+  const humanPlayersCount = players.filter(
+    (p) => p && !p.isBot && !String(p.id || '').startsWith('bot_'),
+  ).length;
   const playersRef = useRef(players);
   playersRef.current = players;
+  const removedBotCooldownRef = useRef(new Map());
+  const addingBotRef = useRef(false);
 
+  // Automatic staggered bot filling (5-10s) for all online waiting lobbies when >= 1 human is present
   useEffect(() => {
-    lastHumanChangeRef.current = Date.now();
-  }, [humanPlayersCount]);
+    if (!isOnlineWaitingLobby || !isAdmin || humanPlayersCount < 1) return;
 
-  useEffect(() => {
-    if (!isMatchmakingLobby || !isAdmin || !matchmakingSecondsLeft || matchmakingSecondsLeft <= 0 || humanPlayersCount < 2) return;
-    const interval = setInterval(() => {
-      if (Date.now() - lastHumanChangeRef.current < 5500) return;
-      const currentList = playersRef.current || [];
-      const taken = new Set(currentList.map((p) => p.team).filter(Boolean));
-      const freeTeams = getTeamsForMode(currentAuction?.auctionType).filter((t) => !taken.has(t.id));
-      if (freeTeams.length === 0) return;
-      const pick = freeTeams[Math.floor(Math.random() * freeTeams.length)];
-      addBotTeam(id, pick.id).catch(() => {});
-    }, 6000);
-    return () => clearInterval(interval);
-  }, [isMatchmakingLobby, isAdmin, matchmakingSecondsLeft, currentAuction?.auctionType, id, addBotTeam]);
+    let cancelled = false;
+    let timeoutId = null;
+
+    const scheduleNext = () => {
+      if (cancelled) return;
+      const delay = 5000 + Math.floor(Math.random() * 5001);
+      timeoutId = setTimeout(async () => {
+        if (cancelled) return;
+        const currentList = playersRef.current || [];
+        const humans = currentList.filter(
+          (p) => p && !p.isBot && !String(p.id || '').startsWith('bot_'),
+        );
+        if (humans.length < 1) return;
+
+        const now = Date.now();
+        const taken = new Set(currentList.map((p) => p.team).filter(Boolean));
+        const freeTeams = getTeamsForMode(currentAuction?.auctionType).filter((t) => {
+          if (taken.has(t.id)) return false;
+          const cooldownUntil = removedBotCooldownRef.current.get(t.id) || 0;
+          return now >= cooldownUntil;
+        });
+
+        if (freeTeams.length > 0 && !addingBotRef.current) {
+          addingBotRef.current = true;
+          try {
+            const pick = freeTeams[Math.floor(Math.random() * freeTeams.length)];
+            await addBotTeam(id, pick.id);
+          } catch {
+            // Best-effort; RTDB transaction aborts on conflicts
+          } finally {
+            addingBotRef.current = false;
+          }
+        }
+
+        // Stop scheduling once all mode franchises are occupied (unless a bot is on cooldown)
+        const updatedList = playersRef.current || [];
+        const allOccupied = getTeamsForMode(currentAuction?.auctionType).every((t) =>
+          updatedList.some((p) => p.team === t.id),
+        );
+        if (!cancelled && !allOccupied) {
+          scheduleNext();
+        }
+      }, delay);
+    };
+
+    scheduleNext();
+    return () => {
+      cancelled = true;
+      if (timeoutId) clearTimeout(timeoutId);
+    };
+  }, [isOnlineWaitingLobby, isAdmin, humanPlayersCount, teamCount, currentAuction?.auctionType, id, addBotTeam]);
 
   useEffect(() => {
     if (!isMatchmakingLobby || !currentAuction?.matchmakingEndsAt) {
@@ -167,6 +211,11 @@ const Lobby = () => {
   }, [isMatchmakingLobby, currentAuction?.matchmakingEndsAt]);
 
   const teamAssignments = players.reduce((acc, p) => {
+    if (p.team) acc[p.team] = p.name;
+    return acc;
+  }, {});
+
+  const humanAssignments = players.reduce((acc, p) => {
     if (p.team && !p.isBot && !String(p.id || '').startsWith('bot_')) acc[p.team] = p.name;
     return acc;
   }, {});
@@ -692,7 +741,7 @@ const Lobby = () => {
                 </span>
               </div>
               <div className="flex items-center gap-3 text-xs font-mono">
-                <span className="text-slate-400 hidden sm:inline">Bots fill empty seats at 0:00</span>
+                <span className="text-slate-400 hidden sm:inline">AI managers may fill open seats</span>
                 <span className="px-2.5 py-1 rounded-lg bg-white/10 text-white font-bold">
                   0:{String(matchmakingSecondsLeft).padStart(2, '0')}
                 </span>
@@ -801,6 +850,7 @@ const Lobby = () => {
               <div className="grid grid-cols-5 gap-2 sm:gap-2.5">
                 {getTeamsForMode(currentAuction?.auctionType).map((team) => {
                   const isTaken = teamAssignments[team.id];
+                  const isHumanTaken = humanAssignments[team.id];
                   const isMine = currentUserPlayer?.team === team.id;
                   const miniMeta = currentAuction?.auctionType === 'mini' ? IPL_2027_RETENTIONS[team.id] : null;
 
@@ -808,11 +858,13 @@ const Lobby = () => {
                     <button
                       key={team.id}
                       onClick={() => handleTeamSelect(team.id)}
-                      disabled={!!isTaken && !isMine}
+                      disabled={!!isHumanTaken && !isMine}
                       className={`relative group/team flex flex-col items-center justify-center p-2 rounded-xl transition-all duration-200 border cursor-pointer ${isMine
                         ? 'bg-white/10 border-white/25 scale-[1.02] shadow-lg'
                         : isTaken
-                          ? 'border-transparent opacity-20 grayscale cursor-not-allowed'
+                          ? isHumanTaken
+                            ? 'border-transparent opacity-20 grayscale cursor-not-allowed'
+                            : 'border-transparent opacity-45 grayscale hover:opacity-80 hover:grayscale-0'
                           : 'border-transparent hover:bg-white/[0.04]'
                         }`}
                     >
@@ -911,7 +963,7 @@ const Lobby = () => {
                     <h3 className="text-[11px] font-black uppercase tracking-[0.15em] text-white flex items-center gap-1.5">
                       About AI Bots
                     </h3>
-                    <p className="text-[9px] text-slate-400 font-medium mt-0.5">How automated franchise managers work</p>
+                    <p className="text-[9px] text-slate-400 font-medium mt-0.5">Online lobbies may include AI managers; incoming humans replace them</p>
                   </div>
                 </div>
                 <Info size={16} className="text-slate-400 group-hover:text-white transition-colors" />
@@ -982,7 +1034,6 @@ const Lobby = () => {
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <p className="font-black text-xs sm:text-sm text-white uppercase tracking-tight truncate max-w-[160px] sm:max-w-none">{player.name}</p>
                                 {player.isHost && <Crown size={13} className="text-amber-300 fill-amber-300 shrink-0" />}
-                                {(player.isBot || player.id.startsWith('bot_')) && <span className="text-[8px] font-black bg-white/10 text-slate-300 px-1.5 py-0.5 rounded border border-white/15 flex items-center gap-1 shrink-0"><Zap size={8} /> AI BOT</span>}
                                 {player.id === user?.uid && <span className="text-[8px] font-black bg-white/10 px-1.5 py-0.5 rounded text-slate-400 shrink-0">YOU</span>}
                               </div>
                               <p className="text-[9px] text-slate-500 font-bold uppercase tracking-[0.15em] sm:tracking-[0.2em] mt-0.5 truncate">
@@ -995,13 +1046,18 @@ const Lobby = () => {
                             <div className="flex items-center gap-1.5 sm:flex-col sm:items-end">
                               <div className={`w-1.5 h-1.5 rounded-full ${player.isBot || player.isOnline ? 'bg-emerald-400' : 'bg-gray-700'}`} />
                               <span className={`text-[8px] font-black uppercase tracking-wider ${player.isBot || player.isOnline ? 'text-emerald-400' : 'text-gray-600'}`}>
-                                {player.isBot ? 'ACTIVE BOT' : player.isOnline ? 'ONLINE' : 'OFFLINE'}
+                                {player.isBot || player.isOnline ? 'ONLINE' : 'OFFLINE'}
                               </span>
                             </div>
 
                             {isAdmin && (player.isBot || player.id.startsWith('bot_')) && (
                               <button
-                                onClick={() => removeBotTeam(id, player.id)}
+                                onClick={() => {
+                                  if (player.team) {
+                                    removedBotCooldownRef.current.set(player.team, Date.now() + 30000);
+                                  }
+                                  removeBotTeam(id, player.id);
+                                }}
                                 className="p-1.5 text-slate-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-all border border-transparent hover:border-red-500/20 cursor-pointer"
                                 title="Remove AI Bot"
                               >

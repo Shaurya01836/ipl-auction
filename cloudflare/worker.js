@@ -326,26 +326,25 @@ export default {
         const maxTeams = mode === 'hundred' ? 8 : 10;
         const tenMinutesAgo = Date.now() - 10 * 60 * 1000;
 
+        // Fetch all open public waiting rooms in the 10-min window before applying priority
+        // so older rooms on other servers cannot crowd out higher-priority matches.
         const { results } = await env.DB.prepare(
           `SELECT id, server, auction_type, players, created_at
            FROM auctions
            WHERE is_public = 1 AND status = 'waiting' AND host_online = 1
              AND auction_type = ? AND created_at >= ?
            ORDER BY created_at ASC
-           LIMIT 15`
+           LIMIT 100`
         ).bind(mode, tenMinutesAgo).all();
 
-        let otherAvailable = null;
-        let preferredFallback = null;
-        let otherFallback = null;
-
+        let best = null;
         for (const r of results || []) {
           const server = r.server || 'server-1';
           if (excluded.has(server)) continue;
 
           const players = parseJsonField(r.players, []);
           const humans = Array.isArray(players)
-            ? players.filter((p) => p && !String(p.id || p.userId || '').startsWith('bot_'))
+            ? players.filter((p) => p && !p.isBot && !String(p.id || p.userId || '').startsWith('bot_'))
             : [];
           if (humans.length >= maxTeams) continue;
 
@@ -357,23 +356,36 @@ export default {
               String(p.team).trim().toUpperCase() === preferredTeam,
           ));
 
-          const match = {
+          const candidate = {
             action: 'join',
             roomId: r.id,
             server,
             humanCount: humans.length,
             teamAvailable: !taken,
             switchedServer: Boolean(preferredServer && server !== preferredServer),
+            _isPreferred: !preferredServer || server === preferredServer,
           };
-          const isPreferred = !preferredServer || server === preferredServer;
 
-          if (!taken && isPreferred) return json(match);
-          if (!taken && !otherAvailable) otherAvailable = match;
-          else if (taken && isPreferred && !preferredFallback) preferredFallback = match;
-          else if (taken && !otherFallback) otherFallback = match;
+          if (!best) {
+            best = candidate;
+            continue;
+          }
+          if (candidate.teamAvailable !== best.teamAvailable) {
+            if (candidate.teamAvailable) best = candidate;
+            continue;
+          }
+          if (candidate.humanCount !== best.humanCount) {
+            if (candidate.humanCount > best.humanCount) best = candidate;
+            continue;
+          }
+          if (candidate._isPreferred !== best._isPreferred && candidate._isPreferred) {
+            best = candidate;
+          }
         }
 
-        return json(otherAvailable || preferredFallback || otherFallback || { action: 'create' });
+        if (!best) return json({ action: 'create' });
+        const { _isPreferred, ...match } = best;
+        return json(match);
       }
 
       // --- 2.0 AI Squad Rating & Analysis (Cached in D1) ---

@@ -47,6 +47,45 @@ test('selectMatchmakingRoom prefers preferredServer and falls back across server
   assert.deepEqual(excluded, { id: 'S2_OPEN', server: 'server-2', humanCount: 1, teamAvailable: true, switchedServer: true });
 });
 
+test('selectMatchmakingRoom prioritises rooms with more humans and discovers 10/10 bot-filled lobbies', () => {
+  const fullWithBots = {
+    id: 'S5_MORE_HUMANS',
+    server: 'server-5',
+    auction_type: 'mega',
+    players: [
+      { id: 'u_1', team: 'CSK' },
+      { id: 'u_2', team: 'RCB' },
+      { id: 'u_3', team: 'KKR' },
+      { id: 'bot_MI', team: 'MI', isBot: true },
+      { id: 'bot_GT', team: 'GT', isBot: true },
+      { id: 'bot_RR', team: 'RR', isBot: true },
+      { id: 'bot_SRH', team: 'SRH', isBot: true },
+      { id: 'bot_DC', team: 'DC', isBot: true },
+      { id: 'bot_PBKS', team: 'PBKS', isBot: true },
+      { id: 'bot_LSG', team: 'LSG', isBot: true },
+    ],
+  };
+  const fewerHumansOnPreferred = {
+    id: 'S1_ONE_HUMAN',
+    server: 'server-1',
+    auction_type: 'mega',
+    players: [{ id: 'u_9', team: 'CSK' }],
+  };
+
+  const picked = selectMatchmakingRoom([fewerHumansOnPreferred, fullWithBots], {
+    mode: 'mega',
+    preferredTeam: 'MI',
+    preferredServer: 'server-1',
+  });
+  assert.deepEqual(picked, {
+    id: 'S5_MORE_HUMANS',
+    server: 'server-5',
+    humanCount: 3,
+    teamAvailable: true,
+    switchedServer: true,
+  });
+});
+
 test('selectMatchmakingRoom respects The Hundred 8-team cap', () => {
   const candidates = [
     {
