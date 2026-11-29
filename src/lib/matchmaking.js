@@ -16,45 +16,52 @@ export function selectMatchmakingRoom(candidateRooms = [], {
   mode = 'mega',
   preferredTeam = null,
   maxTeams = null,
+  preferredServer = null,
+  excludeServers = [],
 } = {}) {
   const cap = maxTeams || getMaxTeamsForMode(mode);
   const preferredUpper = preferredTeam ? String(preferredTeam).trim().toUpperCase() : null;
+  const excluded = new Set(Array.isArray(excludeServers) ? excludeServers : []);
 
-  let fallback = null;
+  let otherAvailable = null;
+  let preferredFallback = null;
+  let otherFallback = null;
+
   for (const room of candidateRooms) {
     if (!room || !room.id) continue;
     if (room.auction_type && room.auction_type !== mode) continue;
+
+    const server = room.server || 'server-1';
+    if (excluded.has(server)) continue;
 
     const players = Array.isArray(room.players) ? room.players : [];
     const humans = players.filter((p) => p && !String(p.id || p.userId || '').startsWith('bot_'));
     if (humans.length >= cap) continue;
 
-    const taken = preferredUpper && players.some(
+    const taken = Boolean(preferredUpper && players.some(
       (p) =>
         p?.team &&
         !p.isBot &&
         !String(p.id || p.userId || '').startsWith('bot_') &&
         String(p.team).trim().toUpperCase() === preferredUpper,
-    );
-    if (!taken) {
-      return {
-        id: room.id,
-        server: room.server || 'server-1',
-        humanCount: humans.length,
-        teamAvailable: true,
-      };
-    }
-    if (!fallback) {
-      fallback = {
-        id: room.id,
-        server: room.server || 'server-1',
-        humanCount: humans.length,
-        teamAvailable: false,
-      };
-    }
+    ));
+
+    const match = {
+      id: room.id,
+      server,
+      humanCount: humans.length,
+      teamAvailable: !taken,
+      switchedServer: Boolean(preferredServer && server !== preferredServer),
+    };
+    const isPreferred = !preferredServer || server === preferredServer;
+
+    if (!taken && isPreferred) return match;
+    if (!taken && !otherAvailable) otherAvailable = match;
+    else if (taken && isPreferred && !preferredFallback) preferredFallback = match;
+    else if (taken && !otherFallback) otherFallback = match;
   }
 
-  return fallback;
+  return otherAvailable || preferredFallback || otherFallback || null;
 }
 
 /**

@@ -15,6 +15,7 @@ import {
   deleteUserHistoryEntry,
   deleteAuctionRecord,
   findMatchmakingRoom,
+  fetchPlatformStats,
 } from "../lib/directoryApi";
 import { generateRoomCode, normalizeRoomCode, generateSoloRoomCode } from "../lib/roomCodes";
 import { ref, remove } from "firebase/database";
@@ -403,8 +404,8 @@ const LandingPage = () => {
       const stats = await fetchPlatformStats(force);
       statsCacheRef.current = { data: stats, timestamp: Date.now() };
       setAuctionStats(stats);
-    } catch {
-      // Best-effort stats - UI falls back to animated activity indicator
+    } catch (err) {
+      console.warn('[LandingPage] Failed to fetch platform stats', err);
     }
   }, []);
 
@@ -642,25 +643,46 @@ const LandingPage = () => {
           }
         }
 
-        // BGMI-style Quick Matchmaking: try joining an open compatible lobby first
+        // BGMI-style Quick Matchmaking: try preferred server first, then auto-switch servers if busy/empty
         if (isPublicRoom && !playSolo) {
-          const match = await findMatchmakingRoom({
-            mode: auctionType,
-            preferredTeam: selectedTeam,
-            userId: user.uid,
-          });
-          if (match?.action === "join" && match.roomId) {
+          const excludeServers = [];
+          const maxJoinAttempts = Math.max(2, availableServers.length);
+          for (let attempt = 0; attempt < maxJoinAttempts; attempt += 1) {
+            const match = await findMatchmakingRoom({
+              mode: auctionType,
+              preferredTeam: selectedTeam,
+              userId: user.uid,
+              preferredServer: selectedServer,
+              excludeServers,
+            });
+            if (match?.action !== "join" || !match.roomId) break;
             try {
-              const resolvedServer = await joinRoomDb(match.roomId, user.uid, {
-                name: displayName,
-                team: match.teamAvailable === false ? "" : selectedTeam,
-              });
+              const resolvedServer = await joinRoomDb(
+                match.roomId,
+                user.uid,
+                {
+                  name: displayName,
+                  team: match.teamAvailable === false ? "" : selectedTeam,
+                },
+                match.server,
+              );
               const actualServer = resolvedServer || match.server || selectedServer;
+              if (actualServer !== selectedServer) {
+                setNotice(
+                  `${getServerMeta(selectedServer).label} had no open ${auctionType.toUpperCase()} room or was busy, so you were matched on ${getServerMeta(actualServer).label}.`,
+                );
+                setTimeout(() => setNotice(""), 6000);
+              }
               setSelectedServer(actualServer);
               navigate(withServerParam(`/lobby/${match.roomId}`, actualServer));
               return;
             } catch {
-              // Room filled/closed between matchmake and join; fall through to create a fresh lobby
+              // Room filled or server busy; retry once excluding that server before creating a new room
+              if (match.server && !excludeServers.includes(match.server)) {
+                excludeServers.push(match.server);
+              } else {
+                break;
+              }
             }
           }
         }

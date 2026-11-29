@@ -157,6 +157,14 @@ export default {
       });
     };
 
+    const withCors = (resp) => {
+      const headers = new Headers(resp.headers);
+      for (const [k, v] of Object.entries(getCorsHeaders(origin))) {
+        headers.set(k, v);
+      }
+      return new Response(resp.body, { status: resp.status, headers });
+    };
+
     // --- 0. CORS Preflight ---
     if (request.method === 'OPTIONS') {
       const allowed = isAllowedOrigin(origin);
@@ -234,7 +242,7 @@ export default {
         const cacheUrl = new URL(url.origin + '/api/public-rooms');
         const cacheKey = new Request(cacheUrl.toString(), { method: 'GET' });
         let cached = await cache.match(cacheKey);
-        if (cached) return cached;
+        if (cached) return withCors(cached);
 
         // Active waiting rooms created in the last 20 minutes with online admin/host
         const twentyMinutesAgo = Date.now() - 20 * 60 * 1000;
@@ -285,7 +293,7 @@ export default {
         const cacheUrl = new URL(url.origin + '/api/stats');
         const cacheKey = new Request(cacheUrl.toString(), { method: 'GET' });
         let cached = await cache.match(cacheKey);
-        if (cached) return cached;
+        if (cached) return withCors(cached);
 
         const startOfTodayIST = getStartOfTodayIST();
         const row = await env.DB.prepare(
@@ -313,6 +321,8 @@ export default {
         const body = await request.json();
         const mode = body.mode || 'mega';
         const preferredTeam = body.preferredTeam ? String(body.preferredTeam).trim().toUpperCase() : null;
+        const preferredServer = body.preferredServer ? String(body.preferredServer).trim() : null;
+        const excluded = new Set(Array.isArray(body.excludeServers) ? body.excludeServers : []);
         const maxTeams = mode === 'hundred' ? 8 : 10;
         const tenMinutesAgo = Date.now() - 10 * 60 * 1000;
 
@@ -325,42 +335,45 @@ export default {
            LIMIT 15`
         ).bind(mode, tenMinutesAgo).all();
 
-        let fallbackMatch = null;
+        let otherAvailable = null;
+        let preferredFallback = null;
+        let otherFallback = null;
+
         for (const r of results || []) {
+          const server = r.server || 'server-1';
+          if (excluded.has(server)) continue;
+
           const players = parseJsonField(r.players, []);
           const humans = Array.isArray(players)
             ? players.filter((p) => p && !String(p.id || p.userId || '').startsWith('bot_'))
             : [];
           if (humans.length >= maxTeams) continue;
 
-          const taken = preferredTeam && Array.isArray(players) && players.some(
+          const taken = Boolean(preferredTeam && Array.isArray(players) && players.some(
             (p) =>
               p?.team &&
               !p.isBot &&
               !String(p.id || p.userId || '').startsWith('bot_') &&
               String(p.team).trim().toUpperCase() === preferredTeam,
-          );
-          if (!taken) {
-            return json({
-              action: 'join',
-              roomId: r.id,
-              server: r.server || 'server-1',
-              humanCount: humans.length,
-              teamAvailable: true,
-            });
-          }
-          if (!fallbackMatch) {
-            fallbackMatch = {
-              action: 'join',
-              roomId: r.id,
-              server: r.server || 'server-1',
-              humanCount: humans.length,
-              teamAvailable: false,
-            };
-          }
+          ));
+
+          const match = {
+            action: 'join',
+            roomId: r.id,
+            server,
+            humanCount: humans.length,
+            teamAvailable: !taken,
+            switchedServer: Boolean(preferredServer && server !== preferredServer),
+          };
+          const isPreferred = !preferredServer || server === preferredServer;
+
+          if (!taken && isPreferred) return json(match);
+          if (!taken && !otherAvailable) otherAvailable = match;
+          else if (taken && isPreferred && !preferredFallback) preferredFallback = match;
+          else if (taken && !otherFallback) otherFallback = match;
         }
 
-        return json(fallbackMatch || { action: 'create' });
+        return json(otherAvailable || preferredFallback || otherFallback || { action: 'create' });
       }
 
       // --- 2.0 AI Squad Rating & Analysis (Cached in D1) ---

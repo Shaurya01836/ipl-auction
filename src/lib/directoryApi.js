@@ -135,11 +135,17 @@ export async function getPublicRooms(force = false) {
  * BGMI-style franchise-aware matchmaking: finds an open waiting room where
  * preferredTeam is still unclaimed, or signals { action: 'create' }.
  */
-export async function findMatchmakingRoom({ mode = 'mega', preferredTeam = null, userId = null } = {}) {
+export async function findMatchmakingRoom({
+  mode = 'mega',
+  preferredTeam = null,
+  userId = null,
+  preferredServer = null,
+  excludeServers = [],
+} = {}) {
   try {
     return await request('/api/matchmake', {
       method: 'POST',
-      body: JSON.stringify({ mode, preferredTeam, userId }),
+      body: JSON.stringify({ mode, preferredTeam, userId, preferredServer, excludeServers }),
       headers: {
         'X-CrickAuction-Client': 'crickauction-web',
       },

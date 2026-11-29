@@ -25,10 +25,26 @@ test('selectMatchmakingRoom picks oldest open room where preferredTeam is unclai
   ];
 
   const match = selectMatchmakingRoom(candidates, { mode: 'mega', preferredTeam: 'MI' });
-  assert.deepEqual(match, { id: 'OPEN1', server: 'server-2', humanCount: 1, teamAvailable: true });
+  assert.deepEqual(match, { id: 'OPEN1', server: 'server-2', humanCount: 1, teamAvailable: true, switchedServer: false });
 
   const fallback = selectMatchmakingRoom([candidates[0], candidates[1]], { mode: 'mega', preferredTeam: 'MI' });
-  assert.deepEqual(fallback, { id: 'TAKEN1', server: 'server-1', humanCount: 2, teamAvailable: false });
+  assert.deepEqual(fallback, { id: 'TAKEN1', server: 'server-1', humanCount: 2, teamAvailable: false, switchedServer: false });
+});
+
+test('selectMatchmakingRoom prefers preferredServer and falls back across servers or excludes busy ones', () => {
+  const candidates = [
+    { id: 'S2_OPEN', server: 'server-2', auction_type: 'mega', players: [{ id: 'u_1', team: 'RCB' }] },
+    { id: 'S1_OPEN', server: 'server-1', auction_type: 'mega', players: [{ id: 'u_2', team: 'KKR' }] },
+  ];
+
+  const onPreferred = selectMatchmakingRoom(candidates, { mode: 'mega', preferredTeam: 'MI', preferredServer: 'server-1' });
+  assert.deepEqual(onPreferred, { id: 'S1_OPEN', server: 'server-1', humanCount: 1, teamAvailable: true, switchedServer: false });
+
+  const switched = selectMatchmakingRoom(candidates, { mode: 'mega', preferredTeam: 'MI', preferredServer: 'server-3' });
+  assert.deepEqual(switched, { id: 'S2_OPEN', server: 'server-2', humanCount: 1, teamAvailable: true, switchedServer: true });
+
+  const excluded = selectMatchmakingRoom(candidates, { mode: 'mega', preferredTeam: 'MI', preferredServer: 'server-1', excludeServers: ['server-1'] });
+  assert.deepEqual(excluded, { id: 'S2_OPEN', server: 'server-2', humanCount: 1, teamAvailable: true, switchedServer: true });
 });
 
 test('selectMatchmakingRoom respects The Hundred 8-team cap', () => {
