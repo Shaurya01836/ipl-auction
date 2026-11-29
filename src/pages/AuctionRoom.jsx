@@ -1677,17 +1677,6 @@ const AuctionRoom = () => {
                                                    <span className="inline-flex items-center leading-none bg-white/5 border border-white/10 text-slate-300 text-[6.5px] sm:text-[9px] font-pixel px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full uppercase tracking-widest">
                                                       {currentPlayer.type}
                                                    </span>
-                                                   {typeof currentPlayer.rating === 'number' && currentPlayer.rating > 0 && (
-                                                      <span className={`inline-flex items-center leading-none text-[6.5px] sm:text-[9px] font-pixel px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full uppercase tracking-widest border ${
-                                                         currentPlayer.rating >= 88
-                                                            ? 'bg-amber-500/20 border-amber-400/40 text-amber-200'
-                                                            : currentPlayer.rating >= 80
-                                                            ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
-                                                            : 'bg-white/5 border-white/15 text-slate-200'
-                                                      }`}>
-                                                         OVR {currentPlayer.rating}
-                                                      </span>
-                                                   )}
                                                 </div>
                                                 <h2 
                                                    className="text-base sm:text-2xl md:text-3xl lg:text-4xl font-pixel tracking-tight text-white leading-tight truncate drop-shadow-[0_2px_12px_rgba(255,255,255,0.08)]" 
