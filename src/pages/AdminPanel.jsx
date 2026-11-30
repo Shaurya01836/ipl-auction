@@ -3,7 +3,7 @@ import { useNavigate, Link, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useQuota } from '../contexts/QuotaContext';
 import { isUserAdmin } from '../lib/adminAuth';
-import { db } from '../lib/firebase';
+import { db } from '../lib/firestore';
 import { fetchAdminAuctions, deleteAuctionRecord } from '../lib/directoryApi';
 import { collection, getDocs, deleteDoc, updateDoc, doc, query, orderBy, getCountFromServer } from 'firebase/firestore';
 import {
@@ -220,6 +220,7 @@ const AdminPanel = () => {
 
   const [playerSearch, setPlayerSearch] = useState('');
   const [playerRoleFilter, setPlayerRoleFilter] = useState('all');
+  const [hideLegends, setHideLegends] = useState(false);
   const [playerSortBy, setPlayerSortBy] = useState('default');
   const [playerPage, setPlayerPage] = useState(1);
   const [selectedPlayer, setSelectedPlayer] = useState(null);
@@ -240,7 +241,7 @@ const AdminPanel = () => {
 
   useEffect(() => {
     setPlayerPage(1);
-  }, [playerSearch, playerRoleFilter, playerSortBy]);
+  }, [playerSearch, playerRoleFilter, hideLegends, playerSortBy]);
 
   // Fetch all admin data (with 5-minute session cache to prevent database load)
   const fetchData = useCallback(async (showRefreshingSpinner = false) => {
@@ -947,6 +948,8 @@ const AdminPanel = () => {
             setPlayerSearch={setPlayerSearch}
             playerRoleFilter={playerRoleFilter}
             setPlayerRoleFilter={setPlayerRoleFilter}
+            hideLegends={hideLegends}
+            setHideLegends={setHideLegends}
             playerSortBy={playerSortBy}
             setPlayerSortBy={setPlayerSortBy}
             playerPage={playerPage}

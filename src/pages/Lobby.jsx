@@ -35,11 +35,9 @@ import PageBackground from '../components/PageBackground';
 import useRoomServer from '../hooks/useRoomServer';
 import { SERVER_LOCAL, withServerParam } from '../lib/auctionServers';
 import useDocumentTitle from '../hooks/useDocumentTitle';
-import { ref, set, update as updateRtdb } from 'firebase/database';
-import { getRtdb } from '../lib/firebase';
+import { roomRequest } from '../lib/roomSocket';
 import { isSoloBotRoom } from '../lib/botSimulation';
 import { convertLobbyToSolo } from '../lib/lobbyConversion';
-import { updateAuctionRecord } from '../lib/directoryApi';
 
 // Small-screen detection (matches the 767px breakpoint used in index.css).
 // Framer-motion elements render without any animation when this is true.
@@ -65,7 +63,7 @@ const Lobby = () => {
   useDocumentTitle(`Lobby ${id ? `#${id}` : ''} | CrickAuction`, 'Live franchise team selection and auction hub.', true);
   const { server, ready: serverReady } = useRoomServer(id);
   const { user, loginWithGoogle, loginAsGuest, loading: authLoading } = useAuth();
-  const { joinAuction, currentAuction, loading: auctionLoading, messages, kickPlayer, updatePlayerTeam, startAuction, resetMatchmakingTimer, joinRoomDb, addBotTeam, removeBotTeam, fillEmptyTeamsWithBots } = useAuction();
+  const { joinAuction, leaveLobby, currentAuction, loading: auctionLoading, messages, kickPlayer, updatePlayerTeam, startAuction, resetMatchmakingTimer, joinRoomDb, removeBotTeam, fillEmptyTeamsWithBots } = useAuction();
   const navigate = useNavigate();
 
   const [activeTab, setActiveTab] = useState('players');
@@ -89,10 +87,13 @@ const Lobby = () => {
   const [showExitConfirm, setShowExitConfirm] = useState(false);
   const [matchmakingSecondsLeft, setMatchmakingSecondsLeft] = useState(null);
 
-  const handleExitRequest = () => {
+  const handleExitRequest = async () => {
     if (isAdmin && currentAuction?.status === 'waiting') {
       setShowExitConfirm(true);
     } else {
+      if (currentAuction?.status === 'waiting' && currentAuction.players.some(p => p.id === user?.uid)) {
+        await leaveLobby(id).catch(() => {});
+      }
       navigate('/');
     }
   };
@@ -101,9 +102,7 @@ const Lobby = () => {
     setShowExitConfirm(false);
     try {
       localStorage.setItem('crickauction_room_cooldown_until', String(Date.now() + 30000));
-      const rtdbInstance = getRtdb(server);
-      await updateRtdb(ref(rtdbInstance, `auctions/${id}/room`), { status: 'cancelled' }).catch(() => {});
-      await updateAuctionRecord(id, { status: 'cancelled', host_online: 0 }).catch(() => {});
+      await roomRequest(id, { type: 'cancel' });
     } finally {
       navigate('/');
     }
@@ -129,72 +128,9 @@ const Lobby = () => {
   const teamCount = countAuctionTeams(players);
   const canStartAuction = teamCount >= MIN_TEAMS_TO_START;
   const isMatchmakingLobby = Boolean(currentAuction?.isMatchmaking && currentAuction?.status === 'waiting');
-  const isOnlineWaitingLobby = Boolean(
-    currentAuction?.status === 'waiting' && server !== 'local' && !String(id || '').startsWith('SOLO'),
-  );
   const humanPlayersCount = players.filter(
     (p) => p && !p.isBot && !String(p.id || '').startsWith('bot_'),
   ).length;
-  const playersRef = useRef(players);
-  playersRef.current = players;
-  const removedBotCooldownRef = useRef(new Map());
-  const addingBotRef = useRef(false);
-
-  // Automatic staggered bot filling (5-10s) for all online waiting lobbies when >= 1 human is present
-  useEffect(() => {
-    if (!isOnlineWaitingLobby || !isAdmin || humanPlayersCount < 1) return;
-
-    let cancelled = false;
-    let timeoutId = null;
-
-    const scheduleNext = () => {
-      if (cancelled) return;
-      const delay = 5000 + Math.floor(Math.random() * 5001);
-      timeoutId = setTimeout(async () => {
-        if (cancelled) return;
-        const currentList = playersRef.current || [];
-        const humans = currentList.filter(
-          (p) => p && !p.isBot && !String(p.id || '').startsWith('bot_'),
-        );
-        if (humans.length < 1) return;
-
-        const now = Date.now();
-        const taken = new Set(currentList.map((p) => p.team).filter(Boolean));
-        const freeTeams = getTeamsForMode(currentAuction?.auctionType).filter((t) => {
-          if (taken.has(t.id)) return false;
-          const cooldownUntil = removedBotCooldownRef.current.get(t.id) || 0;
-          return now >= cooldownUntil;
-        });
-
-        if (freeTeams.length > 0 && !addingBotRef.current) {
-          addingBotRef.current = true;
-          try {
-            const pick = freeTeams[Math.floor(Math.random() * freeTeams.length)];
-            await addBotTeam(id, pick.id);
-          } catch {
-            // Best-effort; RTDB transaction aborts on conflicts
-          } finally {
-            addingBotRef.current = false;
-          }
-        }
-
-        // Stop scheduling once all mode franchises are occupied (unless a bot is on cooldown)
-        const updatedList = playersRef.current || [];
-        const allOccupied = getTeamsForMode(currentAuction?.auctionType).every((t) =>
-          updatedList.some((p) => p.team === t.id),
-        );
-        if (!cancelled && !allOccupied) {
-          scheduleNext();
-        }
-      }, delay);
-    };
-
-    scheduleNext();
-    return () => {
-      cancelled = true;
-      if (timeoutId) clearTimeout(timeoutId);
-    };
-  }, [isOnlineWaitingLobby, isAdmin, humanPlayersCount, teamCount, currentAuction?.auctionType, id, addBotTeam]);
 
   useEffect(() => {
     if (!isMatchmakingLobby || !currentAuction?.matchmakingEndsAt) {
@@ -225,9 +161,7 @@ const Lobby = () => {
   const isJoined = players.some(p => p.id === user?.uid);
 
   // ─── Chat unread indicator ───
-  // Purely client-side: it reuses the `messages` array already streamed into
-  // AuctionContext (limitToLast(10)). No extra RTDB reads/writes, no extra
-  // Supabase calls — the only storage is one small localStorage key per room.
+  // Track unread messages locally from the room stream.
   const chatMessages = useMemo(
     () => (messages || []).filter(m => m.type === 'text' || m.type === 'gif' || !m.type),
     [messages]
@@ -311,7 +245,8 @@ const Lobby = () => {
 
   useEffect(() => {
     if (!serverReady) return;
-    if (currentAuction?.status === 'active') {
+    if (currentAuction?.status === 'cancelled') navigate('/', { replace: true });
+    else if (currentAuction?.status === 'active') {
       navigate(withServerParam(`/auction/${id}`, server), { replace: true });
     } else if (currentAuction?.status === 'completed') {
       navigate(withServerParam(`/summary/${id}`, server), { replace: true });
@@ -352,7 +287,7 @@ const Lobby = () => {
             currentUserPlayer,
             currentAuction,
             server,
-            rtdbInstance: getRtdb(server),
+            closeLobby: () => roomRequest(id, { type: 'convert' }),
             navigate,
           });
           return;
@@ -379,7 +314,7 @@ const Lobby = () => {
   };
 
   const handleTeamSelect = async (teamId) => {
-    if (teamAssignments[teamId] && teamId !== currentUserPlayer?.team) return;
+    if (humanAssignments[teamId] && teamId !== currentUserPlayer?.team) return;
     setIsSelectingTeam(teamId);
     setActionError(null);
     try {
@@ -621,8 +556,8 @@ const Lobby = () => {
               return (
                 <button
                   key={team.id}
-                  onClick={() => !isTaken && handleTeamSelect(team.id)}
-                  disabled={!!isTaken}
+                  onClick={() => handleTeamSelect(team.id)}
+                  disabled={!!humanAssignments[team.id]}
                   className={`relative group/sel p-5 sm:p-6 rounded-2xl sm:rounded-[1.75rem] border transition-all duration-300 flex flex-col items-center gap-3.5 sm:gap-4 ${isTaken
                     ? 'bg-white/[0.01] border-white/5 opacity-20 grayscale cursor-not-allowed'
                     : 'bg-[#0e1015]/90 border-white/5 hover:bg-white/[0.04] hover:border-white/15 hover:scale-[1.03] active:scale-95 shadow-xl cursor-pointer'
@@ -1053,9 +988,6 @@ const Lobby = () => {
                             {isAdmin && (player.isBot || player.id.startsWith('bot_')) && (
                               <button
                                 onClick={() => {
-                                  if (player.team) {
-                                    removedBotCooldownRef.current.set(player.team, Date.now() + 30000);
-                                  }
                                   removeBotTeam(id, player.id);
                                 }}
                                 className="p-1.5 text-slate-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-all border border-transparent hover:border-red-500/20 cursor-pointer"

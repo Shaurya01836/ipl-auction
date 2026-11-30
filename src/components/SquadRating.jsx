@@ -125,7 +125,7 @@ const SquadRating = ({ roomTeams = [], currentAuction, auctionId: propAuctionId,
     try {
       if (!force) {
         // 1. Check if analysis is already cached in D1
-        const cachedRes = await getAuctionAiRating(auctionId);
+        const cachedRes = (currentAuction?.server === 'local' || auctionId.startsWith('SOLO-')) ? null : await getAuctionAiRating(auctionId);
         if (cachedRes?.analysis?.winner && cachedRes.analysis.winner.score !== undefined) {
           try {
             localStorage.setItem(`crickauction_ai_${auctionId}`, JSON.stringify(cachedRes.analysis));
@@ -216,7 +216,7 @@ const SquadRating = ({ roomTeams = [], currentAuction, auctionId: propAuctionId,
       let remoteCooldown = 0;
 
       try {
-        const genRes = await generateAuctionAiRating(auctionId, {
+        const genRes = (currentAuction?.server === 'local' || auctionId.startsWith('SOLO-')) ? null : await generateAuctionAiRating(auctionId, {
           mode,
           teams: eligibleTeams,
           force,

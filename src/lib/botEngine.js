@@ -14,6 +14,7 @@ const SET_TIER = {
   'Set 2':         { base: 1.2, max: 2.2 },  // Good capped players
   'Set 3':         { base: 1.0, max: 1.7 },  // Decent capped players
   'Set 4':         { base: 0.8, max: 1.4 },  // Fringe capped
+  'Set 5':         { base: 0.85, max: 1.45 }, // Consolidated post-Set 4 pool
   'AL1':           { base: 1.3, max: 2.5 },  // Overseas All-rounders
   'WK1':           { base: 1.3, max: 2.4 },  // Overseas Wicketkeepers
   'FA1':           { base: 1.2, max: 2.2 },  // Overseas Fast Bowlers
@@ -274,8 +275,8 @@ export function computeBotValuation({
     maxVal = Math.min(maxVal, Math.max(basePrice, avgPerSlot * pacingMult));
   }
 
-  // Reserve budget safety: minimum 0.30 Cr (or £31k = £0.031M in Hundred) per remaining slot
-  const slotReserve = isHundredMode ? 0.031 : 0.30;
+  // Reserve budget safety: minimum 0.30 Cr (or £45k = £0.045M in Hundred) per remaining slot
+  const slotReserve = isHundredMode ? 0.045 : 0.30;
   if (slotsLeft > 1) {
     const maxAffordable = Math.max(basePrice, budgetRemaining - (slotsLeft - 1) * slotReserve);
     maxVal = Math.min(maxVal, maxAffordable);

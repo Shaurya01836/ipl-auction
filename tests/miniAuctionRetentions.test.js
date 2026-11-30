@@ -297,7 +297,7 @@ test('player images: every player has a valid image (Wikipedia URL if available,
   // Players without external photos have offline-safe SVG data URI avatar
   const venu = IPL_PLAYERS.find(p => p.id === 'p_1144');
   assert.ok(venu.image.startsWith('data:image/svg+xml;utf8,'), 'Venugopal Rao should have SVG initials avatar');
-  assert.ok(decodeURIComponent(venu.image).includes('>VR<'), 'Venugopal Rao avatar must contain initials VR');
+  assert.ok(decodeURIComponent(venu.image).includes('>VENUGOPAL<'), 'Venugopal Rao avatar must contain VENUGOPAL');
 });
 
 test('cloud multiplayer retentions: calculateCustomTeamState initializes non-host players and heals team state', () => {

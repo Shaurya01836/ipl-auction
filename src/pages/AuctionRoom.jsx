@@ -95,7 +95,7 @@ const AuctionRoom = () => {
    const [error, setError] = useState('');
    const [copied, setCopied] = useState(false);
    const [showPlayersOverlay, setShowPlayersOverlay] = useState(false);
-   const [activeOverlayTab, setActiveOverlayTab] = useState('upcoming');
+   const [activeOverlayTab, setActiveOverlayTab] = useState('leaderboard');
    const [searchQuery] = useState('');
    const [selectedTeamId, setSelectedTeamId] = useState(null);
    const [mobileTab, setMobileTab] = useState('arena'); // arena, squad, activity, chat
@@ -647,7 +647,7 @@ const AuctionRoom = () => {
 
    const filteredPlayers = useMemo(() => {
       let players = [];
-      if (activeOverlayTab === 'upcoming') players = playerCategories.upcoming;
+      if (activeOverlayTab === 'pool') players = [...playerCategories.upcoming].sort((a, b) => a.name.localeCompare(b.name));
       else if (activeOverlayTab === 'sold') players = playerCategories.sold;
       else if (activeOverlayTab === 'unsold') players = playerCategories.unsold;
       else if (activeOverlayTab === 'leaderboard') {
@@ -660,18 +660,6 @@ const AuctionRoom = () => {
          (!isMini && (p.set || '').toLowerCase().includes(searchQuery.toLowerCase()))
       );
    }, [activeOverlayTab, isMini, playerCategories, searchQuery]);
-
-   const groupedUpcomingPlayers = useMemo(() => {
-      // In mini auction mode, do not group by sets — preserve true flat randomized lot queue
-      if (activeOverlayTab !== 'upcoming' || isMini) return null;
-      const groups = {};
-      filteredPlayers.forEach(p => {
-         const setName = p.set || 'General Pool';
-         if (!groups[setName]) groups[setName] = [];
-         groups[setName].push(p);
-      });
-      return groups;
-   }, [activeOverlayTab, filteredPlayers, isMini]);
 
    useEffect(() => {
       if (!serverReady || !id || !user?.uid) return;
@@ -1481,12 +1469,12 @@ const AuctionRoom = () => {
                                               initial={{ scale: 0.92, opacity: 0 }}
                                               animate={{ scale: 1, opacity: 1 }}
                                               transition={{ duration: 0.3, delay: 0.04, ease: [0.16, 1, 0.3, 1] }}
-                                              src={currentPlayer?.image || getPlayerAvatar(currentPlayer?.name)}
+                                              src={currentPlayer?.image || getPlayerAvatar(currentPlayer?.name, currentPlayer?.country)}
                                               className="relative w-full h-full object-cover object-top z-10"
                                               alt={currentPlayer?.name || 'Player'}
                                               onError={(e) => {
                                                  e.currentTarget.onerror = null;
-                                                 e.currentTarget.src = getPlayerAvatar(currentPlayer?.name);
+                                                 e.currentTarget.src = getPlayerAvatar(currentPlayer?.name, currentPlayer?.country);
                                               }}
                                            />
                                            <div className="hidden sm:block absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/80 to-transparent pointer-events-none z-10" />
@@ -1659,7 +1647,7 @@ const AuctionRoom = () => {
                                                 className="w-full h-full object-cover object-top sm:group-hover:scale-105 transition-transform duration-500"
                                                 onError={(e) => {
                                                    e.currentTarget.onerror = null;
-                                                   e.currentTarget.src = getPlayerAvatar(currentPlayer?.name);
+                                                   e.currentTarget.src = getPlayerAvatar(currentPlayer?.name, currentPlayer?.country);
                                                 }}
                                              />
                                              {/* Subtle inner bottom-shadow on desktop for studio portrait depth */}
@@ -2115,19 +2103,29 @@ const AuctionRoom = () => {
                         <button onClick={() => setShowPlayersOverlay(false)} className="w-10 h-10 bg-white/5 border border-white/10 rounded-xl flex items-center justify-center text-gray-400 hover:bg-white/10 hover:text-white transition-all cursor-pointer"><X size={20} /></button>
                      </div>
                      <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-white/5 no-scrollbar snap-x snap-mandatory shrink-0">
-                        {['upcoming', 'sold', 'unsold', 'leaderboard'].map(tab => (
+                        {[
+                           { id: 'leaderboard', label: 'Leaderboard' },
+                           { id: 'sold', label: 'Sold' },
+                           { id: 'unsold', label: 'Unsold' },
+                           { id: 'pool', label: 'Player Pool' },
+                        ].map(({ id: tabId, label }) => (
                            <button
-                              key={tab}
-                              onClick={() => setActiveOverlayTab(tab)}
-                              className={`px-4 sm:px-6 py-2.5 sm:py-3 rounded-full transition-all uppercase text-xs sm:text-sm font-black whitespace-nowrap snap-start cursor-pointer border ${activeOverlayTab === tab
+                              key={tabId}
+                              onClick={() => setActiveOverlayTab(tabId)}
+                              className={`px-4 sm:px-6 py-2.5 sm:py-3 rounded-full transition-all uppercase text-xs sm:text-sm font-black whitespace-nowrap snap-start cursor-pointer border ${activeOverlayTab === tabId
                                  ? 'bg-white/10 text-white border-white/20 shadow-sm'
                                  : 'bg-white/[0.02] text-slate-400 border-white/5 hover:text-white hover:bg-white/5'
                                  }`}
                            >
-                              {tab}
+                              {label}
                            </button>
                         ))}
                      </div>
+                     {activeOverlayTab === 'pool' && filteredPlayers.length > 0 && (
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-amber-300/90 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3.5 py-2 shrink-0">
+                           Sorted A–Z — this shows remaining players in the pool, not the auction draw order.
+                        </p>
+                     )}
                      <div className="flex-1 overflow-y-auto custom-scrollbar pr-1 sm:pr-2 pb-12">
                         {filteredPlayers.length === 0 ? (
                            <div className="flex flex-col items-center justify-center py-20 text-center border border-dashed border-white/10 rounded-3xl bg-white/[0.02]">
@@ -2135,50 +2133,14 @@ const AuctionRoom = () => {
                                  <Users size={32} className="opacity-50" />
                               </div>
                               <h4 className="text-base font-black uppercase tracking-wider text-gray-300 mb-1">
-                                 No {activeOverlayTab} players found
+                                 No {activeOverlayTab === 'pool' ? 'remaining' : activeOverlayTab} players found
                               </h4>
                               <p className="text-xs text-gray-500 font-medium max-w-sm">
                                  {activeOverlayTab === 'unsold' && "No players have gone unsold in this auction yet."}
                                  {activeOverlayTab === 'sold' && "No players have been bought by any team yet."}
                                  {activeOverlayTab === 'leaderboard' && "Top sold players will appear here once bidding starts."}
-                                 {activeOverlayTab === 'upcoming' && "No upcoming players remaining in the inventory."}
+                                 {activeOverlayTab === 'pool' && "No remaining players left in the pool."}
                               </p>
-                           </div>
-                        ) : (!isMini && activeOverlayTab === 'upcoming' && groupedUpcomingPlayers) ? (
-                           <div className="space-y-8 sm:space-y-12">
-                              {Object.entries(groupedUpcomingPlayers || {}).map(([setName, players]) => (
-                                 <div key={setName} className="space-y-4 sm:space-y-6">
-                                    <div className="flex items-center gap-4 sm:gap-6">
-                                       <div className="h-px flex-1 bg-gradient-to-r from-transparent via-white/20 to-transparent" />
-                                       <h3 className="text-xs sm:text-sm font-pixel text-white uppercase tracking-widest bg-white/5 px-4 sm:px-6 py-1.5 sm:py-2 rounded-full border border-white/10 whitespace-nowrap">
-                                          {setName}
-                                       </h3>
-                                       <div className="h-px flex-1 bg-gradient-to-r from-transparent via-white/20 to-transparent" />
-                                    </div>
-                                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-2.5 sm:gap-3 md:gap-4">
-                                       {players.map(p => (
-                                          <div key={p.id} className="bg-white/5 border border-white/5 p-2.5 sm:p-3 rounded-2xl hover:bg-white/10 transition-all group flex flex-col justify-between">
-                                             <div>
-                                                <div className="w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 bg-white/10 rounded-xl sm:rounded-2xl overflow-hidden mb-2 sm:mb-3 border border-white/10 group-hover:scale-105 transition-transform mx-auto">
-                                                   <img src={p.image || getPlayerAvatar(p.name)} className="w-full h-full object-contain" alt={p.name} onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = getPlayerAvatar(p.name); }} />
-                                                </div>
-                                                <div className="text-center">
-                                                   <h5 className="text-[11px] sm:text-xs font-black truncate mb-0.5 leading-tight">{p.name}</h5>
-                                                   <div className="flex items-center justify-center gap-1.5 mb-2">
-                                                      <span className="text-[8px] font-bold text-gray-400 uppercase bg-white/5 px-1.5 py-0.5 rounded">{p.role}</span>
-                                                   </div>
-                                                </div>
-                                             </div>
-                                             <div className="bg-black/40 px-2 py-1 rounded-lg border border-white/5 text-center">
-                                                <span className="text-[9px] sm:text-[10px] font-pixel text-slate-300">
-                                                   {formatPurse(p.basePrice, roomMode)}
-                                                </span>
-                                             </div>
-                                          </div>
-                                       ))}
-                                    </div>
-                                 </div>
-                              ))}
                            </div>
                         ) : (
                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-2.5 sm:gap-3 md:gap-4">
@@ -2186,7 +2148,7 @@ const AuctionRoom = () => {
                                  <div key={p.id} className="bg-white/5 border border-white/5 p-2.5 sm:p-3 rounded-2xl hover:bg-white/10 transition-all group flex flex-col justify-between">
                                     <div>
                                        <div className="w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 bg-white/10 rounded-xl sm:rounded-2xl overflow-hidden mb-2 sm:mb-3 border border-white/10 group-hover:scale-105 transition-transform mx-auto">
-                                          <img src={p.image || getPlayerAvatar(p.name)} className="w-full h-full object-contain" alt={p.name} onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = getPlayerAvatar(p.name); }} />
+                                          <img src={p.image || getPlayerAvatar(p.name, p.country)} className="w-full h-full object-contain" alt={p.name} onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = getPlayerAvatar(p.name, p.country); }} />
                                        </div>
                                        <div className="text-center">
                                           <h5 className="text-[11px] sm:text-xs font-black truncate mb-0.5 leading-tight">{p.name}</h5>

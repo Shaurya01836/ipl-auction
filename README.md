@@ -6,14 +6,14 @@
   [![React](https://img.shields.io/badge/React-19.2-20232A?style=flat-square&logo=react&logoColor=61DAFB)](https://reactjs.org/)
   [![Vite](https://img.shields.io/badge/Vite-6.0-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vitejs.dev/)
   [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4.0-38B2AC?style=flat-square&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
-  [![Firebase](https://img.shields.io/badge/Firebase_RTDB-Multi--Server-FFCA28?style=flat-square&logo=firebase&logoColor=black)](https://firebase.google.com/)
+  [![Firebase](https://img.shields.io/badge/Firebase-Authentication-FFCA28?style=flat-square&logo=firebase&logoColor=black)](https://firebase.google.com/)
   [![Cloudflare](https://img.shields.io/badge/Cloudflare-Workers_&_D1-F38020?style=flat-square&logo=cloudflare&logoColor=white)](https://workers.cloudflare.com/)
   [![Groq](https://img.shields.io/badge/Groq_AI-Qwen_27B-F55036?style=flat-square&logo=openai&logoColor=white)](https://groq.com/)
 
   Host live multiplayer auctions with friends, manage budgets, and bid in real time.<br />
   Play 100% device-local Solo vs. 9 autonomous AI bot franchises with zero server latency.<br />
   Evaluate drafted squads with Groq-powered AI Scout Ratings (0–100) and format-specific tactical verdicts.<br />
-  Sub-second bidding backed by a 7-server Firebase RTDB cluster and Cloudflare D1 edge database.
+  Multiplayer bidding runs in a SQLite-backed Cloudflare Durable Object per room.
 
   [Play Now](https://crickauction.in) • [Documentation](#documentation) • [Releases](#recent-feature-releases-november-2026) • [Contributing](#develop-and-contribute)
   <br />
@@ -58,9 +58,9 @@ One host can run an auction room, but running a competitive multiplayer auction 
 - **Two-Tab Lease Lock**: Web Locks API and BroadcastChannel prevent duplicate tabs from corrupting local state.
 - **Automatic Cloud Sync**: Completed solo auctions automatically sync to Cloudflare D1 for public shareable summaries and poster exports.
 
-###  4. 7-Server Dynamic RTDB Cluster
-- **Horizontal Scaling**: Multi-server RTDB cluster (`server-1` through `server-7`) distributes rooms to eliminate free-tier socket exhaustion.
-- **Live Server Switcher**: Dropdown selector displays server status, latency, and active room counts with automated failover routing.
+###  4. Multiplayer room hosting
+
+Each room uses one hibernatable WebSocket endpoint. Durable Object alarms settle lots and schedule bots while clients render countdowns from the server deadline. Legacy server hints resolve to the same room code.
 
 ###  5. Auction Room UX & Polish
 - **Multiplayer Pass Consensus**: Skip unsold lots early with unanimous pass consent from all human managers (with highest-bidder protection).
@@ -75,7 +75,7 @@ One host can run an auction room, but running a competitive multiplayer auction 
 When you open Crick Auction, the app queries the **Cloudflare D1 edge directory** to load active public lobbies and platform statistics instantly without burdening the live bidding cluster.
 
 ### 2. Isolated Auction Nodes
-Creating a multiplayer room provisions an isolated node on the selected **Firebase RTDB** cluster. Creating a solo room spins up an entirely local, in-memory auction engine with zero server dependency.
+Creating a multiplayer room provisions a SQLite-backed Durable Object. Creating a solo room spins up an entirely local, in-memory auction engine with zero server dependency.
 
 ### 3. Claim Franchises & Autonomous AI Bots
 Claim your franchise (CSK, MI, RCB, KKR, etc.) or fill empty slots with autonomous AI bots. Bots feature adaptive bidding personas—some bid aggressively early on, while others snipe in the final seconds!
@@ -100,17 +100,24 @@ When the auction completes, squad snapshots are persisted to **Cloudflare D1**. 
 2. **Configure Environment Variables**
    Create a `.env` file in the root directory:
    ```env
-   # Firebase RTDB Multi-Server Cluster
+   # Firebase Auth
    VITE_FIREBASE_API_KEY=your_firebase_api_key
    VITE_FIREBASE_AUTH_DOMAIN=your_project.firebaseapp.com
-   VITE_FIREBASE_DATABASE_URL=https://your_project-default-rtdb.firebaseio.com
    VITE_FIREBASE_PROJECT_ID=your_project_id
 
    # Cloudflare Directory API (D1 & Edge Worker)
-   VITE_DIRECTORY_API_URL=https://crickauction-api.crickauction.workers.dev
+   VITE_DIRECTORY_API_URL=http://127.0.0.1:8787
    ```
 
-3. **Start local development server**
+3. **Start the local Worker and frontend**
+
+   Set `FIREBASE_PROJECT_ID` in `cloudflare/wrangler.toml` to the frontend Firebase project. Run these commands in the repository root, then start Vite in a second terminal.
+
+   ```bash
+   npx wrangler d1 execute DB --local --config cloudflare/wrangler.toml --file cloudflare/schema.sql
+   npx wrangler dev --local --config cloudflare/wrangler.toml
+   ```
+
    ```bash
    npm run dev
    ```
@@ -122,13 +129,23 @@ When the auction completes, squad snapshots are persisted to **Cloudflare D1**. 
 
 ---
 
+## Existing multiplayer rooms at cutover
+
+If waiting or active rooms must keep their codes, freeze writes from the old clients and export the RTDB root or its `auctions` node from each shard. Keep the original exports. The converter reads them locally and rejects ambiguous room codes or a sale still awaiting settlement.
+
+```bash
+node cloudflare/importLegacyRooms.mjs rooms.sql server-1.json server-2.json server-3.json server-4.json server-5.json server-6.json server-7.json
+```
+
+Apply `cloudflare/schema.sql` and then the generated SQL to the target D1 before switching clients. Test with Wrangler's `--local` target first. Each imported room restores on its first authenticated visit, schedules its alarm, and removes its staged data after its directory update succeeds. A bidding deadline that elapsed during cutover settles on restore. Completed histories already in D1 remain available. If all old rooms have finished, only the schema is needed.
+
 ## Supported Tech Stack
 
 | Layer | Technologies |
 |---|---|
 | **Core Frontend** | React 19, Vite 6, React Router 7 |
 | **Styling & Motion** | Tailwind CSS v4, Framer Motion, Lucide Icons |
-| **Live Bidding Engine** | Firebase RTDB (7-Server Cluster), BroadcastChannel, Web Locks API |
+| **Live Bidding Engine** | Cloudflare Durable Objects, WebSockets, Alarms, Web Locks API |
 | **Directory & Storage** | Cloudflare Workers, Cloudflare D1 (SQLite), LocalStorage / SessionStorage |
 | **AI Evaluation Engine** | Groq Cloud API (`qwen/qwen3.8-27b`), Strict JSON Schema Validation |
 | **Export & Sharing** | html-to-image, canvas-confetti, Web Share API |

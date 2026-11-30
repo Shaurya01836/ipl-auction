@@ -1,3 +1,4 @@
+import { roomRequest } from '../lib/roomSocket';
 import React, { useState, useMemo, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAuction } from '../contexts/AuctionContext';
@@ -9,8 +10,7 @@ import { ALL_PLAYERS } from '../lib/auctionRules';
 import { toPng } from 'html-to-image';
 import confetti from 'canvas-confetti';
 import { fetchAuctionRecord, fetchTeamsForAuction } from '../lib/directoryApi';
-import { db, getRtdb, goOnlineServer } from '../lib/firebase';
-import { ref, get } from 'firebase/database';
+import { db } from '../lib/firestore';
 import { doc, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
 import {
   Trophy,
@@ -174,6 +174,7 @@ const AuctionSummary = () => {
           if (localData && isMounted) {
             setDbAuction({
               id: localData.id,
+              server: 'local',
               hostId: localData.players?.[0]?.id || 'solo_host',
               hostName: localData.players?.[0]?.name || 'Manager',
               status: localData.status || 'completed',
@@ -188,12 +189,22 @@ const AuctionSummary = () => {
             setSummaryLoading(false);
             return;
           }
-          // No local save (cleared browser / another device): the completed
-          // auction may still have been copied to Supabase, so fall through.
+          setSummaryError('device_not_found');
+          setSummaryLoading(false);
+          return;
         }
 
         // 1. Persistent Directory store
         const aData = await fetchAuctionRecord(id);
+        if ((!aData || aData.status !== 'completed') && user?.uid) {
+          const snapshot = await roomRequest(id, { type: 'summary' }).catch(() => null);
+          if (snapshot && isMounted) {
+            setDbAuction(snapshot.auction);
+            setDbTeams(snapshot.teams);
+            setSummaryLoading(false);
+            return;
+          }
+        }
         const tData = aData ? await fetchTeamsForAuction(id) : [];
 
         if (aData && isMounted) {
@@ -227,89 +238,9 @@ const AuctionSummary = () => {
             };
           });
 
-          // If directory teams already have sold players, use them immediately
-          if (parsedTeams.some(t => t.squad && t.squad.length > 0)) {
-            setDbTeams(parsedTeams);
-            setSummaryLoading(false);
-            return;
-          }
-
-            // Fallback to RTDB if Supabase flush hasn't arrived or squads are empty
-            if (!isLocal) {
-              try {
-                goOnlineServer(server);
-                const rtdbInstance = getRtdb(server);
-                const rtdbTeamsSnap = await get(ref(rtdbInstance, `auctions/${id}/teams`));
-                if (rtdbTeamsSnap.exists()) {
-                  const teamsObj = rtdbTeamsSnap.val() || {};
-                  const rtdbTeams = Object.entries(teamsObj).map(([docId, t]) => {
-                    const rawSquad = t.squad;
-                    return {
-                      id: docId,
-                      auctionId: id,
-                      userId: t.userId,
-                      teamId: t.teamId,
-                      teamName: t.teamName,
-                      budgetRemaining: t.budgetRemaining ?? null,
-                      spent: toFiniteNumber(t.spent, 0),
-                      squad: Array.isArray(rawSquad) ? rawSquad : (rawSquad ? Object.values(rawSquad) : [])
-                    };
-                  });
-                  if (rtdbTeams.length > 0) {
-                    setDbTeams(rtdbTeams);
-                    setSummaryLoading(false);
-                    return;
-                  }
-                }
-              } catch (rtdbErr) {
-                console.warn('[summary] RTDB teams fallback error', rtdbErr);
-              }
-            }
-
-            setDbTeams(parsedTeams);
-            setSummaryLoading(false);
-            return;
-          }
-
-        // A local solo auction has no RTDB/Firestore copy; stop here.
-        if (isLocal) {
-          if (isMounted) {
-            setSummaryError('device_not_found');
-            setSummaryLoading(false);
-          }
+          setDbTeams(parsedTeams);
+          setSummaryLoading(false);
           return;
-        }
-
-        // 2. Fallback to RTDB directly before Firestore
-        try {
-          goOnlineServer(server);
-          const rtdbInstance = getRtdb(server);
-          const [roomSnap, teamsSnap] = await Promise.all([
-            get(ref(rtdbInstance, `auctions/${id}/room`)),
-            get(ref(rtdbInstance, `auctions/${id}/teams`))
-          ]);
-          if (roomSnap.exists() && isMounted) {
-            setDbAuction({ id, ...roomSnap.val() });
-            const teamsObj = teamsSnap.exists() ? teamsSnap.val() : {};
-            const rtdbTeams = Object.entries(teamsObj).map(([docId, t]) => {
-              const rawSquad = t.squad;
-              return {
-                id: docId,
-                auctionId: id,
-                userId: t.userId,
-                teamId: t.teamId,
-                teamName: t.teamName,
-                budgetRemaining: t.budgetRemaining ?? null,
-                spent: toFiniteNumber(t.spent, 0),
-                squad: Array.isArray(rawSquad) ? rawSquad : (rawSquad ? Object.values(rawSquad) : [])
-              };
-            });
-            setDbTeams(rtdbTeams);
-            setSummaryLoading(false);
-            return;
-          }
-        } catch (rtdbErr) {
-          console.warn('[summary] RTDB direct fetch error', rtdbErr);
         }
 
         const roomDoc = await getDoc(doc(db, 'auctions', id));

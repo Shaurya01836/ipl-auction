@@ -18,3 +18,14 @@ database_id = "4ca10b3a-3ca8-46dd-937d-bc9a13b39ac1"
 crons = ["30 18 * * *"]
 
 
+
+[vars]
+FIREBASE_PROJECT_ID = "ipl-auction-1cdbc"
+
+[[durable_objects.bindings]]
+name = "AUCTION_ROOMS"
+class_name = "AuctionRoomDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["AuctionRoomDO"]

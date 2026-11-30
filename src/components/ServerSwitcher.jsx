@@ -2,16 +2,17 @@ import React from 'react';
 import { ChevronDown } from 'lucide-react';
 
 /**
- * Dropdown selector for choosing which RTDB new rooms/history use.
+ * Dropdown selector for choosing the online auction server.
  * Compact and fully responsive across all screen sizes.
  */
 export default function ServerSwitcher({ servers, value, onChange, className = '' }) {
   const visibleServers = (servers || []).filter((server) => !server?.isLocal);
-  if (visibleServers.length < 2) return null;
+  if (!visibleServers.length) return null;
 
   return (
     <div className={`relative inline-flex items-center ${className}`}>
       <select
+        disabled={visibleServers.length === 1}
         value={value}
         onChange={(e) => onChange?.(e.target.value)}
         aria-label="Auction server"

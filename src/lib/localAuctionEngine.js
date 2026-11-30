@@ -1165,10 +1165,15 @@ export async function acquireSoloRoomLock(roomId, tabId = Math.random().toString
       const lockName = `crickauction_lock_${roomId}`;
 
       return await new Promise((resolve) => {
-        navigator.locks.request(lockName, { ifAvailable: true }, async (lock) => {
-          if (!lock) {
-            try { channel?.close(); channel = null; } catch {}
-            resolve({
+        const tryRequest = (allowRetry) => {
+          navigator.locks.request(lockName, { ifAvailable: true }, async (lock) => {
+            if (!lock) {
+              if (allowRetry) {
+                setTimeout(() => tryRequest(false), 60);
+                return;
+              }
+              try { channel?.close(); channel = null; } catch {}
+              resolve({
               acquired: false,
               steal: async () => {
                 try {
@@ -1211,14 +1216,16 @@ export async function acquireSoloRoomLock(roomId, tabId = Math.random().toString
             },
           });
 
-          try {
-            await new Promise((r) => {
-              releaseLock = r;
-            });
-          } finally {
-            if (onSteal) onSteal();
-          }
-        });
+            try {
+              await new Promise((r) => {
+                releaseLock = r;
+              });
+            } finally {
+              if (onSteal) onSteal();
+            }
+          });
+        };
+        tryRequest(true);
       });
     } catch {
       // Fall back to storage heartbeat

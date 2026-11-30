@@ -14,13 +14,7 @@ import {
   STORAGE_INDEX_KEY,
 } from '../src/lib/localAuctionEngine.js';
 import { IPL_PLAYERS } from '../src/data/players.js';
-import {
-  enterLocalMode,
-  exitLocalMode,
-  isLocalMode,
-  getRtdb,
-  goOnlineServer,
-} from '../src/lib/firebase.js';
+
 
 // Setup Mock In-Memory localStorage for Node environment
 function createMockStorage() {
@@ -458,24 +452,9 @@ test('acquireSoloRoomLock: prevents concurrent tabs from mutating same local auc
 
 // ─── Test 9: Zero-Firebase & Zero-Supabase-Realtime Assertion with Real Guards ───
 test('local engine: zero Firebase RTDB and zero Supabase Realtime channel calls in local mode', () => {
-  // 1. Enter local solo mode
-  enterLocalMode();
-  assert.equal(isLocalMode(), true);
-
-  // 2. Real firebase guards throw on any RTDB access attempt
-  assert.throws(
-    () => getRtdb('local'),
-    /RTDB access is strictly prohibited in device-local solo mode/,
-  );
-  assert.throws(
-    () => getRtdb(),
-    /RTDB access is strictly prohibited in device-local solo mode/,
-  );
-  assert.throws(
-    () => goOnlineServer('server-1'),
-    /Cannot connect RTDB server while in local solo mode/,
-  );
-
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = () => assert.fail('Solo attempted a network request');
+  try {
   // 3. Run full local solo auction lifecycle purely client-side
   const human = { uid: 'human_zero', displayName: 'Offline', team: 'CSK' };
   let state = localAuctionReducer(null, {
@@ -492,9 +471,7 @@ test('local engine: zero Firebase RTDB and zero Supabase Realtime channel calls 
 
   assert.equal(state.status, 'completed');
 
-  // 4. Clean up
-  exitLocalMode();
-  assert.equal(isLocalMode(), false);
+  } finally { globalThis.fetch = originalFetch; }
 });
 
 test('localAuctionReducer: PLACE_BID handles quick jump bids (targetBid)', () => {

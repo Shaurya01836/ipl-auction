@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageSquarePlus, X, Send, Star, CheckCircle2, Loader2 } from 'lucide-react';
-import { db } from '../lib/firebase';
+import { db } from '../lib/firestore';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -17,6 +17,7 @@ const FeedbackModal = () => {
   const location = useLocation();
   const { user } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
+  const [isTradeOpen, setIsTradeOpen] = useState(false);
   const [rating, setRating] = useState(5);
   const [hoverRating, setHoverRating] = useState(0);
   const [category, setCategory] = useState('general');
@@ -28,8 +29,13 @@ const FeedbackModal = () => {
 
   useEffect(() => {
     const handleOpen = () => setIsOpen(true);
+    const handleTradeToggle = (e) => setIsTradeOpen(Boolean(e?.detail));
     window.addEventListener('open-feedback-modal', handleOpen);
-    return () => window.removeEventListener('open-feedback-modal', handleOpen);
+    window.addEventListener('trade-modal-toggle', handleTradeToggle);
+    return () => {
+      window.removeEventListener('open-feedback-modal', handleOpen);
+      window.removeEventListener('trade-modal-toggle', handleTradeToggle);
+    };
   }, []);
 
   // Show feedback button strictly on landing page only
@@ -83,8 +89,9 @@ const FeedbackModal = () => {
   return (
     <>
       {/* Floating Feedback FAB */}
-      <motion.button
-        id="feedback-fab-button"
+      {!isTradeOpen && (
+        <motion.button
+          id="feedback-fab-button"
         onClick={() => setIsOpen(true)}
         initial={{ opacity: 0, scale: 0.8 }}
         animate={{ opacity: 1, scale: 1 }}
@@ -97,6 +104,7 @@ const FeedbackModal = () => {
           Feedback
         </span>
       </motion.button>
+      )}
 
       {/* Modal */}
       <AnimatePresence>

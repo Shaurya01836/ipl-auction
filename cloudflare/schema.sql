@@ -54,3 +54,12 @@ CREATE TABLE IF NOT EXISTS platform_stats (
 );
 
 
+
+-- Temporary cutover data, removed after the room is durable in SQLite.
+CREATE TABLE IF NOT EXISTS legacy_room_parts (
+  id TEXT NOT NULL,
+  part INTEGER NOT NULL,
+  total INTEGER NOT NULL,
+  data TEXT NOT NULL,
+  PRIMARY KEY (id, part)
+);

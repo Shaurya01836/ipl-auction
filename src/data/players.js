@@ -52,7 +52,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 2,
-    "set": "Marquee Set 1",
+    "set": "Set 1",
     "image": "https://upload.wikimedia.org/wikipedia/commons/3/36/Prime_Minister_Of_Bharat_Shri_Narendra_Damodardas_Modi_with_Arshdeep_Singh_Family_%28Cropped%29.jpg",
     "stats": {
       "matches": 97,
@@ -74,7 +74,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 2,
-    "set": "Marquee Set 1",
+    "set": "Set 1",
     "image": "https://upload.wikimedia.org/wikipedia/commons/a/ad/Axar_Patel_in_PMO_New_Delhi.jpg",
     "stats": {
       "matches": 177,
@@ -96,7 +96,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 2,
-    "set": "Marquee Set 1",
+    "set": "Set 1",
     "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/Bhuvneshwar_kumar_With_Rashid_Zirak_%28Bhuvneshwar_Kumar_cropped%29.jpg/951px-Bhuvneshwar_kumar_With_Rashid_Zirak_%28Bhuvneshwar_Kumar_cropped%29.jpg",
     "stats": {
       "matches": 206,
@@ -118,7 +118,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 2,
-    "set": "Marquee Set 1",
+    "set": "Set 1",
     "image": "https://upload.wikimedia.org/wikipedia/commons/f/fc/Hardik_Pandya_in_PMO_New_Delhi.jpg",
     "stats": {
       "matches": 162,
@@ -162,7 +162,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 2,
-    "set": "Marquee Set 1",
+    "set": "Set 1",
     "image": "https://upload.wikimedia.org/wikipedia/commons/d/d7/Ishan_Kishan.jpg",
     "stats": {
       "matches": 134,
@@ -184,7 +184,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 2,
-    "set": "Marquee Set 1",
+    "set": "Set 1",
     "image": "https://upload.wikimedia.org/wikipedia/commons/d/de/Jofra_Archer_%283%29.jpg",
     "stats": {
       "matches": 68,
@@ -228,7 +228,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 2,
-    "set": "Marquee Set 1",
+    "set": "Set 1",
     "image": "https://upload.wikimedia.org/wikipedia/commons/d/d9/2018_Josh_Hazlewood_%28cropped%29.jpg",
     "stats": {
       "matches": 52,
@@ -294,7 +294,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 2,
-    "set": "Marquee Set 1",
+    "set": "Set 1",
     "image": "https://upload.wikimedia.org/wikipedia/commons/9/91/Kuldeep_Yadav_in_PMO_New_Delhi.jpg",
     "stats": {
       "matches": 111,
@@ -316,7 +316,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 2,
-    "set": "Marquee Set 1",
+    "set": "Set 2",
     "image": "https://upload.wikimedia.org/wikipedia/commons/4/41/Marco_Jansen_2022.jpg",
     "stats": {
       "matches": 49,
@@ -338,7 +338,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 2,
-    "set": "Marquee Set 1",
+    "set": "Set 2",
     "image": "https://upload.wikimedia.org/wikipedia/commons/7/73/Mitchell_Marsh.jpg",
     "stats": {
       "matches": 68,
@@ -360,7 +360,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 2,
-    "set": "Marquee Set 1",
+    "set": "Set 1",
     "excludeFromMini": true,
     "image": "https://upload.wikimedia.org/wikipedia/commons/3/38/Mitchell_Starc_2023.jpg",
     "stats": {
@@ -388,7 +388,7 @@ export const IPL_PLAYERS = [
       "avg": 29.02,
       "bb": "4/11"
     },
-    "rating": 85,
+    "rating": 83,
     "team": "RR",
     "retentionPrice": 8,
     "isRetained": true,
@@ -401,7 +401,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 2,
-    "set": "Marquee Set 1",
+    "set": "Set 1",
     "image": "https://upload.wikimedia.org/wikipedia/commons/d/da/Prime_Minister_Of_Bharat_Shri_Narendra_Damodardas_Modi_with_Mohammad_Siraj_%28cropped%29.jpg",
     "stats": {
       "matches": 125,
@@ -410,7 +410,7 @@ export const IPL_PLAYERS = [
       "avg": 30.55,
       "bb": "4/17"
     },
-    "rating": 82,
+    "rating": 80,
     "team": "GT",
     "retentionPrice": 12.25,
     "isRetained": true,
@@ -450,7 +450,7 @@ export const IPL_PLAYERS = [
       "sr": 164.09,
       "hs": "87*"
     },
-    "rating": 86,
+    "rating": 80,
     "team": "LSG",
     "retentionPrice": 21,
     "isRetained": true,
@@ -463,7 +463,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 2,
-    "set": "Marquee Set 1",
+    "set": "Set 1",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/975.png",
     "stats": {
       "matches": 51,
@@ -485,7 +485,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 2,
-    "set": "Marquee Set 1",
+    "set": "Set 1",
     "image": "https://upload.wikimedia.org/wikipedia/commons/6/69/Pat_Cummins_fielding_Ashes_2021_%28cropped%29.jpg",
     "stats": {
       "matches": 80,
@@ -494,7 +494,7 @@ export const IPL_PLAYERS = [
       "avg": 30.8,
       "bb": "4/34"
     },
-    "rating": 78,
+    "rating": 80,
     "team": "SRH",
     "retentionPrice": 18,
     "isRetained": true,
@@ -507,7 +507,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 2,
-    "set": "Marquee Set 1",
+    "set": "Set 1",
     "image": "https://upload.wikimedia.org/wikipedia/commons/4/4b/2_02_Phil_Salt.jpg",
     "stats": {
       "matches": 40,
@@ -573,7 +573,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 2,
-    "set": "Marquee Set 1",
+    "set": "Set 1",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/152.png",
     "stats": {
       "matches": 73,
@@ -595,7 +595,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 2,
-    "set": "Marquee Set 1",
+    "set": "Set 1",
     "image": "https://upload.wikimedia.org/wikipedia/commons/7/77/Rishabh_Pant.jpg",
     "stats": {
       "matches": 139,
@@ -604,7 +604,7 @@ export const IPL_PLAYERS = [
       "sr": 146.79,
       "hs": "128*"
     },
-    "rating": 82,
+    "rating": 80,
     "team": "DC",
     "retentionPrice": 15,
     "isRetained": true,
@@ -617,7 +617,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 2,
-    "set": "Marquee Set 1",
+    "set": "Set 1",
     "image": "https://upload.wikimedia.org/wikipedia/commons/1/1e/Prime_Minister_Of_Bharat_Shri_Narendra_Damodardas_Modi_with_Shri_Rohit_Gurunath_Sharma_%28Cropped%29.jpg",
     "stats": {
       "matches": 281,
@@ -683,7 +683,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 2,
-    "set": "Marquee Set 1",
+    "set": "Set 1",
     "image": "https://upload.wikimedia.org/wikipedia/commons/6/63/Shivam_Dube_in_PMO_New_Delhi.jpg",
     "stats": {
       "matches": 92,
@@ -692,7 +692,7 @@ export const IPL_PLAYERS = [
       "wickets": 6,
       "econ": 10.79
     },
-    "rating": 80,
+    "rating": 79,
     "team": "CSK",
     "retentionPrice": 12,
     "isRetained": true,
@@ -705,7 +705,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 2,
-    "set": "Marquee Set 1",
+    "set": "Set 1",
     "image": "https://upload.wikimedia.org/wikipedia/commons/a/ae/Shreyas_Iyer_snapped_at_the_airport_%28Cropped%29.jpg",
     "stats": {
       "matches": 147,
@@ -771,7 +771,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 2,
-    "set": "Marquee Set 1",
+    "set": "Set 1",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/636.png",
     "stats": {
       "matches": 66,
@@ -793,7 +793,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 2,
-    "set": "Marquee Set 1",
+    "set": "Set 1",
     "excludeFromMini": true,
     "image": "https://upload.wikimedia.org/wikipedia/commons/0/05/Travis_Head_bowling_at_Perth_Stadium%2C_First_Test_Australia_versus_West_Indies%2C_2_December_2022_03_%28cropped%29.jpg",
     "stats": {
@@ -812,7 +812,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 2,
-    "set": "Marquee Set 1",
+    "set": "Set 1",
     "image": "https://upload.wikimedia.org/wikipedia/commons/2/23/2018.02.03.22.23.14-AUSvNZL_T20_AUS_innings%2C_SCG_%2839533156665%29.jpg",
     "stats": {
       "matches": 124,
@@ -830,7 +830,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 2,
-    "set": "Marquee Set 1",
+    "set": "Set 1",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/140.png",
     "stats": {
       "matches": 95,
@@ -1042,7 +1042,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 2,
-    "set": "Set 1",
+    "set": "Set 2",
     "image": "https://upload.wikimedia.org/wikipedia/commons/b/b4/Cameron_Green_fielding_Boxing_Day_2022_%28cropped%29.jpg",
     "stats": {
       "matches": 43,
@@ -1086,7 +1086,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 2,
-    "set": "Set 1",
+    "set": "Set 2",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/183.png",
     "stats": {
       "matches": 51,
@@ -1108,7 +1108,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 2,
-    "set": "Set 1",
+    "set": "Set 2",
     "image": "https://upload.wikimedia.org/wikipedia/commons/2/2c/Waniya.jpg",
     "stats": {
       "matches": 37,
@@ -1135,7 +1135,7 @@ export const IPL_PLAYERS = [
       "sr": 134.94,
       "hs": "140*"
     },
-    "rating": 82,
+    "rating": 80,
     "team": "MI",
     "retentionPrice": 1,
     "isRetained": true,
@@ -1157,7 +1157,7 @@ export const IPL_PLAYERS = [
       "wickets": 11,
       "econ": 9.04
     },
-    "rating": 82,
+    "rating": 85,
     "team": "SRH",
     "retentionPrice": 14,
     "isRetained": true,
@@ -1223,7 +1223,7 @@ export const IPL_PLAYERS = [
       "wickets": 9,
       "econ": 9.69
     },
-    "rating": 78,
+    "rating": 77,
     "team": "RR",
     "retentionPrice": 14,
     "isRetained": true,
@@ -1236,7 +1236,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 1,
-    "set": "Set 1",
+    "set": "Marquee Set 1",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/976.png",
     "stats": {
       "matches": 57,
@@ -1245,7 +1245,7 @@ export const IPL_PLAYERS = [
       "sr": 149.17,
       "hs": "108*"
     },
-    "rating": 85,
+    "rating": 83,
     "team": "GT",
     "retentionPrice": 8.5,
     "isRetained": true,
@@ -1342,7 +1342,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 0.75,
-    "set": "Set 1",
+    "set": "Set 2",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/797.png",
     "stats": {
       "matches": 27,
@@ -1417,7 +1417,7 @@ export const IPL_PLAYERS = [
       "sr": 228.95,
       "hs": "103"
     },
-    "rating": 81,
+    "rating": 85,
     "team": "RR",
     "retentionPrice": 1.1,
     "isRetained": true,
@@ -1439,7 +1439,7 @@ export const IPL_PLAYERS = [
       "sr": 152.48,
       "hs": "85*"
     },
-    "rating": 74,
+    "rating": 75,
     "team": "RCB",
     "retentionPrice": 11,
     "isRetained": true,
@@ -1496,7 +1496,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 2,
-    "set": "Set 2",
+    "set": "Set 1",
     "image": "https://upload.wikimedia.org/wikipedia/commons/c/c3/Venkatesh_Iyer.png",
     "stats": {
       "matches": 68,
@@ -1580,7 +1580,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 2,
-    "set": "Set 2",
+    "set": "Set 1",
     "image": "https://upload.wikimedia.org/wikipedia/commons/7/7b/Deepak_Chahar.jpg",
     "stats": {
       "matches": 103,
@@ -1620,7 +1620,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 1,
-    "set": "Set 2",
+    "set": "Set 1",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1200,q_50/lsci/db/PICTURES/CMS/399800/399836.jpg",
     "stats": {
       "matches": 123,
@@ -1664,7 +1664,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 1,
-    "set": "Set 2",
+    "set": "Set 1",
     "image": "https://upload.wikimedia.org/wikipedia/commons/b/b3/Krunal_Pandya_and_Hardik_Pandya_%28cropped%29_%28cropped%29.jpg",
     "stats": {
       "matches": 158,
@@ -1673,7 +1673,7 @@ export const IPL_PLAYERS = [
       "runs": 1982,
       "sr": 133.83
     },
-    "rating": 75,
+    "rating": 83,
     "team": "RCB",
     "retentionPrice": 5.75,
     "isRetained": true,
@@ -1717,7 +1717,7 @@ export const IPL_PLAYERS = [
       "runs": 136,
       "sr": 110.57
     },
-    "rating": 68,
+    "rating": 70,
     "team": "MI",
     "retentionPrice": 2,
     "isRetained": true,
@@ -1730,7 +1730,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 1,
-    "set": "Set 2",
+    "set": "Set 1",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/150.png",
     "stats": {
       "matches": 78,
@@ -1752,7 +1752,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 1,
-    "set": "Set 2",
+    "set": "Set 1",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/371.png",
     "stats": {
       "matches": 33,
@@ -1818,7 +1818,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 1,
-    "set": "Set 2",
+    "set": "Set 1",
     "image": "https://upload.wikimedia.org/wikipedia/commons/6/65/T_Natarajan.jpg",
     "stats": {
       "matches": 74,
@@ -1862,7 +1862,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 2,
-    "set": "Set 2",
+    "set": "Set 1",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1200,q_50/lsci/db/PICTURES/CMS/413700/413768.jpg",
     "stats": {
       "matches": 49,
@@ -1983,7 +1983,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.75,
-    "set": "Set 2",
+    "set": "Set 1",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1200,q_50/lsci/db/PICTURES/CMS/416100/416152.jpg",
     "stats": {
       "matches": 127,
@@ -2001,7 +2001,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.75,
-    "set": "Set 2",
+    "set": "Set 1",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/120.png",
     "stats": {
       "matches": 124,
@@ -2023,7 +2023,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 0.75,
-    "set": "Set 2",
+    "set": "Set 1",
     "image": "https://upload.wikimedia.org/wikipedia/commons/9/9b/2_40_Ryan_Rickleton.jpg",
     "stats": {
       "matches": 26,
@@ -2063,7 +2063,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 2",
+    "set": "Set 1",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/3571.png",
     "stats": {
       "matches": 31,
@@ -2103,7 +2103,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.5,
-    "set": "Set 2",
+    "set": "Set 1",
     "image": "https://upload.wikimedia.org/wikipedia/commons/8/8e/Devdutt_Paddikal_%28cropped%29.jpg",
     "stats": {
       "matches": 90,
@@ -2125,7 +2125,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.5,
-    "set": "Set 2",
+    "set": "Set 1",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1200,q_50/lsci/db/PICTURES/CMS/411800/411863.jpg",
     "stats": {
       "matches": 33,
@@ -2147,7 +2147,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.5,
-    "set": "Set 2",
+    "set": "Set 1",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1200,q_50/lsci/db/PICTURES/CMS/415300/415377.jpg",
     "stats": {
       "matches": 142,
@@ -2222,7 +2222,7 @@ export const IPL_PLAYERS = [
       "sr": 183.75,
       "hs": "94"
     },
-    "rating": 68,
+    "rating": 70,
     "team": "CSK",
     "retentionPrice": 0.3,
     "isRetained": true,
@@ -2257,7 +2257,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.75,
-    "set": "Set 3",
+    "set": "Set 2",
     "image": "https://upload.wikimedia.org/wikipedia/commons/a/a8/Prithvi_shaw.png",
     "stats": {
       "matches": 79,
@@ -2279,7 +2279,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.75,
-    "set": "Set 3",
+    "set": "Set 2",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_square_w_320,q_50/lsci/db/PICTURES/CMS/393600/393683.2.png",
     "stats": {
       "matches": 58,
@@ -2301,7 +2301,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 2,
-    "set": "Set 3",
+    "set": "Set 2",
     "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/39/Rachin_Ravindra.jpg/500px-Rachin_Ravindra.jpg",
     "stats": {
       "matches": 18,
@@ -2319,7 +2319,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 1,
-    "set": "Set 3",
+    "set": "Set 2",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/105.png",
     "stats": {
       "matches": 114,
@@ -2341,7 +2341,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 1,
-    "set": "Set 3",
+    "set": "Set 2",
     "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8b/Akash_Deep_photo.jpg/500px-Akash_Deep_photo.jpg",
     "stats": {
       "matches": 14,
@@ -2359,7 +2359,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 0.75,
-    "set": "Set 3",
+    "set": "Set 2",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2024/2806.png",
     "stats": {
       "matches": 18,
@@ -2381,7 +2381,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 3",
+    "set": "Set 2",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/985.png",
     "stats": {
       "matches": 66,
@@ -2403,7 +2403,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 3",
+    "set": "Set 1",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/137.png",
     "stats": {
       "matches": 66,
@@ -2412,7 +2412,7 @@ export const IPL_PLAYERS = [
       "sr": 156.85,
       "hs": "103*"
     },
-    "rating": 76,
+    "rating": 78,
     "team": "PBKS",
     "retentionPrice": 4,
     "isRetained": true,
@@ -2425,7 +2425,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.5,
-    "set": "Set 3",
+    "set": "Set 2",
     "image": "https://upload.wikimedia.org/wikipedia/commons/b/bb/Manish_Pandey_%283%29.jpg",
     "stats": {
       "matches": 180,
@@ -2447,7 +2447,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.5,
-    "set": "Set 3",
+    "set": "Set 2",
     "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2b/4_15_Sai_Kishore.jpg/500px-4_15_Sai_Kishore.jpg",
     "stats": {
       "matches": 28,
@@ -2469,7 +2469,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 1,
-    "set": "Set 3",
+    "set": "Set 2",
     "image": "https://upload.wikimedia.org/wikipedia/commons/e/e0/Tushar_Deshpande.jpg",
     "stats": {
       "matches": 53,
@@ -2487,7 +2487,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.75,
-    "set": "Set 3",
+    "set": "Set 2",
     "image": "https://upload.wikimedia.org/wikipedia/commons/9/93/Umran_Malik_in_GGM.jpg",
     "stats": {
       "matches": 26,
@@ -2505,7 +2505,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 3",
+    "set": "Set 2",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/1580.png",
     "stats": {
       "matches": 36,
@@ -2523,7 +2523,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 3",
+    "set": "Set 2",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/130.png",
     "stats": {
       "matches": 51,
@@ -2545,7 +2545,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 3",
+    "set": "Set 2",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1280,q_80/lsci/db/PICTURES/CMS/416200/416254.jpg",
     "stats": {
       "matches": 31,
@@ -2567,7 +2567,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 3",
+    "set": "Set 2",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/991.png",
     "stats": {
       "matches": 38,
@@ -2589,7 +2589,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 3",
+    "set": "Set 2",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/1550.png",
     "stats": {
       "matches": 22,
@@ -2611,7 +2611,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 2,
-    "set": "Set 3",
+    "set": "Set 2",
     "image": "https://upload.wikimedia.org/wikipedia/commons/e/ee/1_01_Jacob_Duffy.jpg",
     "stats": {
       "matches": 6,
@@ -2633,7 +2633,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 3",
+    "set": "Set 2",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/787.png",
     "stats": {
       "matches": 35,
@@ -2642,7 +2642,7 @@ export const IPL_PLAYERS = [
       "sr": 145.56,
       "hs": "82*"
     },
-    "rating": 68,
+    "rating": 70,
     "team": "KKR",
     "retentionPrice": 3,
     "isRetained": true,
@@ -2655,7 +2655,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 3",
+    "set": "Set 2",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/87.png",
     "stats": {
       "matches": 40,
@@ -2673,7 +2673,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 3",
+    "set": "Set 2",
     "image": "https://upload.wikimedia.org/wikipedia/commons/a/ae/Suyash_Sharma.png",
     "stats": {
       "matches": 39,
@@ -2695,7 +2695,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 3",
+    "set": "Set 2",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/1483.png",
     "stats": {
       "matches": 14,
@@ -2713,7 +2713,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 3",
+    "set": "Set 2",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/1486.png",
     "stats": {
       "matches": 10,
@@ -2735,7 +2735,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 2,
-    "set": "Set 4",
+    "set": "Set 2",
     "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/81/Matt_Henry_2018.jpg/500px-Matt_Henry_2018.jpg",
     "stats": {
       "matches": 9,
@@ -2753,7 +2753,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 0.75,
-    "set": "Set 4",
+    "set": "Set 2",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/2761.png",
     "stats": {
       "matches": 11,
@@ -2771,7 +2771,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 0.75,
-    "set": "Set 4",
+    "set": "Set 2",
     "image": "https://upload.wikimedia.org/wikipedia/commons/a/ad/1_24_Brydon_Carse.jpg",
     "stats": {
       "matches": 0,
@@ -2793,7 +2793,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 0.75,
-    "set": "Set 4",
+    "set": "Set 2",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/1041.png",
     "stats": {
       "matches": 9,
@@ -2815,7 +2815,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 0.75,
-    "set": "Set 4",
+    "set": "Set 2",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/608.png",
     "stats": {
       "matches": 20,
@@ -2833,7 +2833,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 0.75,
-    "set": "Set 4",
+    "set": "Set 2",
     "image": "https://upload.wikimedia.org/wikipedia/commons/b/ba/Jamie_Overton.jpg",
     "stats": {
       "matches": 13,
@@ -2855,7 +2855,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 1,
-    "set": "Set 4",
+    "set": "Set 2",
     "image": "https://upload.wikimedia.org/wikipedia/commons/7/7f/2_09_Jaydev_Unadkat_1.jpg",
     "stats": {
       "matches": 116,
@@ -2873,7 +2873,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 0.75,
-    "set": "Set 4",
+    "set": "Set 2",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1200,q_50/lsci/db/PICTURES/CMS/402300/402346.jpg",
     "stats": {
       "matches": 6,
@@ -2891,7 +2891,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 0.75,
-    "set": "Set 4",
+    "set": "Set 2",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/2805.png",
     "stats": {
       "matches": 1,
@@ -2909,7 +2909,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 0.75,
-    "set": "Set 4",
+    "set": "Set 2",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1200,q_50/lsci/db/PICTURES/CMS/402000/402034.jpg",
     "stats": {
       "matches": 1,
@@ -2927,7 +2927,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 0.75,
-    "set": "Set 4",
+    "set": "Set 2",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/633.png",
     "stats": {
       "matches": 17,
@@ -2949,7 +2949,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 0.75,
-    "set": "Set 4",
+    "set": "Set 2",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/813.png",
     "stats": {
       "matches": 8,
@@ -2971,7 +2971,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 0.75,
-    "set": "Set 4",
+    "set": "Set 2",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/3572.png",
     "stats": {
       "matches": 13,
@@ -2993,7 +2993,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.5,
-    "set": "Set 4",
+    "set": "Set 2",
     "image": "https://upload.wikimedia.org/wikipedia/commons/0/06/Ishant_Sharma_4.jpg",
     "stats": {
       "matches": 117,
@@ -3011,7 +3011,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.5,
-    "set": "Set 4",
+    "set": "Set 2",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/165.png",
     "stats": {
       "matches": 20,
@@ -3033,7 +3033,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.75,
-    "set": "Set 4",
+    "set": "Set 2",
     "image": "https://upload.wikimedia.org/wikipedia/commons/d/d8/Karun_nair_With_Rashid_Zirak.jpg",
     "stats": {
       "matches": 86,
@@ -3051,7 +3051,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 2",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/525.png",
     "stats": {
       "matches": 71,
@@ -3073,7 +3073,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/3574.png",
     "stats": {
       "matches": 3,
@@ -3095,7 +3095,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/1931.png",
     "stats": {
       "matches": 0,
@@ -3113,7 +3113,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/535.png",
     "stats": {
       "matches": 12,
@@ -3135,7 +3135,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 2",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/3576.png",
     "stats": {
       "matches": 24,
@@ -3157,7 +3157,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 2",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/3106.png",
     "stats": {
       "matches": 25,
@@ -3166,7 +3166,7 @@ export const IPL_PLAYERS = [
       "avg": 26.32,
       "bb": "3/13"
     },
-    "rating": 60,
+    "rating": 70,
     "team": "CSK",
     "retentionPrice": 3.4,
     "isRetained": true,
@@ -3179,7 +3179,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 2",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/534.png",
     "stats": {
       "matches": 24,
@@ -3201,7 +3201,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/160.png",
     "stats": {
       "matches": 25,
@@ -3223,7 +3223,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 3",
     "image": "https://upload.wikimedia.org/wikipedia/commons/0/05/Sachin_Tendulkar_family_%28cropped%29.jpg",
     "stats": {
       "matches": 6,
@@ -3245,7 +3245,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/2788.png",
     "stats": {
       "matches": 4,
@@ -3267,7 +3267,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 2",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/3569.png",
     "stats": {
       "matches": 10,
@@ -3289,7 +3289,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/2033.png",
     "stats": {
       "matches": 18,
@@ -3298,7 +3298,7 @@ export const IPL_PLAYERS = [
       "wickets": 1,
       "econ": 13.67
     },
-    "rating": 58,
+    "rating": 77,
     "team": "RR",
     "retentionPrice": 1,
     "isRetained": true,
@@ -3311,7 +3311,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 1",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1200,q_50/lsci/db/PICTURES/CMS/416600/416657.jpg",
     "stats": {
       "matches": 22,
@@ -3333,7 +3333,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 3",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1200,q_50/lsci/db/PICTURES/CMS/415800/415832.jpg",
     "stats": {
       "matches": 8,
@@ -3355,7 +3355,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/784.png",
     "stats": {
       "matches": 0,
@@ -3373,7 +3373,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 3",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1280,q_80/lsci/db/PICTURES/CMS/415900/415997.jpg",
     "stats": {
       "matches": 11,
@@ -3395,7 +3395,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 3",
     "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2f/Himmat_Singh_statue.jpg/3096px-Himmat_Singh_statue.jpg",
     "stats": {
       "matches": 9,
@@ -3413,7 +3413,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/3101.png",
     "stats": {
       "matches": 5,
@@ -3435,7 +3435,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/801.png",
     "stats": {
       "matches": 4,
@@ -3453,7 +3453,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/532.png",
     "stats": {
       "matches": 9,
@@ -3475,7 +3475,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/3561.png",
     "stats": {
       "matches": 5,
@@ -3497,7 +3497,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/2443.png",
     "stats": {
       "matches": 5,
@@ -3519,7 +3519,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/988.png",
     "stats": {
       "matches": 27,
@@ -3541,7 +3541,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/970.png",
     "stats": {
       "matches": 24,
@@ -3563,7 +3563,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/2813.png",
     "stats": {
       "matches": 1,
@@ -3585,7 +3585,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/791.png",
     "stats": {
       "matches": 8,
@@ -3607,7 +3607,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 1",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/1225.png",
     "stats": {
       "matches": 20,
@@ -3629,7 +3629,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/3573.png",
     "stats": {
       "matches": 0,
@@ -3647,7 +3647,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/3869.png",
     "stats": {
       "matches": 6,
@@ -3669,7 +3669,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/781.png",
     "stats": {
       "matches": 8,
@@ -3691,7 +3691,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 3",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_wide_w_1280,q_70/lsci/db/PICTURES/CMS/416400/416475.6.jpg",
     "stats": {
       "matches": 1,
@@ -3713,7 +3713,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 1",
     "image": "https://upload.wikimedia.org/wikipedia/commons/d/d0/RasikhSalam.jpg",
     "stats": {
       "matches": 25,
@@ -3735,7 +3735,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/3103.png",
     "stats": {
       "matches": 4,
@@ -3753,7 +3753,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 3",
     "image": "https://upload.wikimedia.org/wikipedia/commons/1/12/Rajasthan_Royals_player_Shreyas_Gopal_in_a_post-match_presentation_during_2019_Indian_Premier_League.png",
     "stats": {
       "matches": 52,
@@ -3775,7 +3775,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/3112.png",
     "stats": {
       "matches": 19,
@@ -3797,7 +3797,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 3",
     "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/21/Suryansh_Shedge.jpg/500px-Suryansh_Shedge.jpg",
     "stats": {
       "matches": 12,
@@ -3806,7 +3806,7 @@ export const IPL_PLAYERS = [
       "wickets": 0,
       "econ": 13.33
     },
-    "rating": 56,
+    "rating": 66,
     "team": "PBKS",
     "retentionPrice": 0.3,
     "isRetained": true,
@@ -3819,7 +3819,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/3563.png",
     "stats": {
       "matches": 1,
@@ -3841,7 +3841,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 2",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/583.png",
     "stats": {
       "matches": 43,
@@ -3863,7 +3863,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 1",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/3560.png",
     "stats": {
       "matches": 19,
@@ -3872,7 +3872,7 @@ export const IPL_PLAYERS = [
       "runs": 157,
       "sr": 176.4
     },
-    "rating": 73,
+    "rating": 66,
     "team": "DC",
     "retentionPrice": 0.5,
     "isRetained": true,
@@ -3885,7 +3885,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/581.png",
     "stats": {
       "matches": 7,
@@ -3907,7 +3907,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 2",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/2034.png",
     "stats": {
       "matches": 26,
@@ -3929,7 +3929,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 3",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1280,q_80/lsci/db/PICTURES/CMS/358100/358150.jpg",
     "stats": {
       "matches": 9,
@@ -3947,7 +3947,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Set 4",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/3575.png",
     "stats": {
       "matches": 10,
@@ -3969,7 +3969,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 2,
-    "set": "WK1",
+    "set": "Set 3",
     "image": "https://upload.wikimedia.org/wikipedia/commons/f/fd/3_31_Another_four_%28Ben_Duckett_cropped%29.jpg",
     "stats": {
       "matches": 0,
@@ -3987,7 +3987,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 2,
-    "set": "FA1",
+    "set": "Set 2",
     "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/RSA_vs_AUS_Day_2_-_Gerald_Coetzee.jpg/500px-RSA_vs_AUS_Day_2_-_Gerald_Coetzee.jpg",
     "stats": {
       "matches": 14,
@@ -4005,7 +4005,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.75,
-    "set": "FA1",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/154.png",
     "stats": {
       "matches": 32,
@@ -4023,7 +4023,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 1.5,
-    "set": "FA1",
+    "set": "Set 3",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1200,q_50/lsci/db/PICTURES/CMS/417300/417309.jpg",
     "stats": {
       "matches": 12,
@@ -4041,7 +4041,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UBA1",
+    "set": "Set 3",
     "image": "https://upload.wikimedia.org/wikipedia/commons/d/d4/Anmolpreet_Singh_2.jpg",
     "stats": {
       "matches": 9,
@@ -4059,7 +4059,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UBA1",
+    "set": "Set 3",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1280,q_80/lsci/db/PICTURES/CMS/379100/379180.jpg",
     "stats": {
       "matches": 10,
@@ -4077,7 +4077,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UBA1",
+    "set": "Set 3",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1200,q_50/lsci/db/PICTURES/CMS/380000/380035.jpg",
     "stats": {
       "matches": 4,
@@ -4095,7 +4095,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.5,
-    "set": "UAL1",
+    "set": "Set 2",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/184.png",
     "stats": {
       "matches": 40,
@@ -4113,7 +4113,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UAL1",
+    "set": "Set 3",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1200,q_50/lsci/db/PICTURES/CMS/410600/410614.png",
     "stats": {
       "matches": 6,
@@ -4131,7 +4131,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UAL1",
+    "set": "Set 3",
     "image": "https://upload.wikimedia.org/wikipedia/commons/f/fd/Sanvir_Singh.jpg",
     "stats": {
       "matches": 6,
@@ -4149,7 +4149,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UAL1",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/4561.png",
     "stats": {
       "matches": 13,
@@ -4171,7 +4171,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UAL1",
+    "set": "Set 2",
     "image": "https://upload.wikimedia.org/wikipedia/commons/c/cb/Vijay_Shankar_4.jpg",
     "stats": {
       "matches": 78,
@@ -4189,7 +4189,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UWK1",
+    "set": "Set 3",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1200,q_50/lsci/db/PICTURES/CMS/417000/417024.jpg",
     "stats": {
       "matches": 11,
@@ -4198,7 +4198,7 @@ export const IPL_PLAYERS = [
       "sr": 136.57,
       "hs": "71*"
     },
-    "rating": 58,
+    "rating": 64,
     "team": "CSK",
     "retentionPrice": 14.2,
     "isRetained": true,
@@ -4211,7 +4211,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UWK1",
+    "set": "Set 3",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1200,q_50/lsci/db/PICTURES/CMS/415400/415461.jpg",
     "stats": {
       "matches": 10,
@@ -4233,7 +4233,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UWK1",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/4281.png",
     "stats": {
       "matches": 0,
@@ -4250,7 +4250,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UFA1",
+    "set": "Set 2",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/1045.png",
     "stats": {
       "matches": 17,
@@ -4268,7 +4268,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UFA1",
+    "set": "Set 3",
     "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/The_Wanderers_2.jpg/500px-The_Wanderers_2.jpg",
     "stats": {
       "matches": 6,
@@ -4290,7 +4290,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UFA1",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/536.png",
     "stats": {
       "matches": 34,
@@ -4312,7 +4312,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UFA1",
+    "set": "Set 1",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1280,q_80/lsci/db/PICTURES/CMS/374900/374955.jpg",
     "stats": {
       "matches": 0,
@@ -4320,7 +4320,7 @@ export const IPL_PLAYERS = [
       "econ": 0,
       "avg": 0
     },
-    "rating": 72
+    "rating": 55
   },
   {
     "id": "p_332",
@@ -4329,7 +4329,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UFA1",
+    "set": "Set 2",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1200,q_50/lsci/db/PICTURES/CMS/405400/405445.jpg",
     "stats": {
       "matches": 14,
@@ -4347,7 +4347,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UFA1",
+    "set": "Set 3",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1280,q_80/lsci/db/PICTURES/CMS/417200/417240.jpg",
     "stats": {
       "matches": 2,
@@ -4386,7 +4386,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "USP1",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/1015.png",
     "stats": {
       "matches": 0,
@@ -4403,7 +4403,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "USP1",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/972.png",
     "stats": {
       "matches": 2,
@@ -4425,7 +4425,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "USP1",
+    "set": "Set 3",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1280,q_80/lsci/db/PICTURES/CMS/398200/398289.jpg",
     "stats": {
       "matches": 5,
@@ -4443,7 +4443,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 0.75,
-    "set": "BA2",
+    "set": "Set 3",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1200,q_50/lsci/db/PICTURES/CMS/416400/416448.jpg",
     "stats": {
       "matches": 10,
@@ -4461,7 +4461,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.75,
-    "set": "BA2",
+    "set": "Set 2",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/188.png",
     "stats": {
       "matches": 100,
@@ -4479,7 +4479,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 1,
-    "set": "AL2",
+    "set": "Set 3",
     "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/be/20261111_Dwarshuis.jpg/500px-20261111_Dwarshuis.jpg",
     "stats": {
       "matches": 1,
@@ -4501,7 +4501,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 2,
-    "set": "AL2",
+    "set": "Set 2",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1280,q_80/lsci/db/PICTURES/CMS/356000/356047.jpg",
     "stats": {
       "matches": 15,
@@ -4519,7 +4519,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 0.75,
-    "set": "AL2",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/375.png",
     "stats": {
       "matches": 0,
@@ -4541,7 +4541,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 2,
-    "set": "AL2",
+    "set": "Set 2",
     "image": "https://upload.wikimedia.org/wikipedia/commons/d/de/Jason_Holder.jpg",
     "stats": {
       "matches": 57,
@@ -4550,7 +4550,7 @@ export const IPL_PLAYERS = [
       "runs": 324,
       "sr": 123.19
     },
-    "rating": 62,
+    "rating": 72,
     "team": "GT",
     "retentionPrice": 7,
     "isRetained": true,
@@ -4563,7 +4563,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 1.5,
-    "set": "AL2",
+    "set": "Set 3",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1280,q_80/lsci/db/PICTURES/CMS/410900/410945.jpg",
     "stats": {
       "matches": 9,
@@ -4581,7 +4581,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 0.75,
-    "set": "AL2",
+    "set": "Set 3",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1200,q_50/lsci/db/PICTURES/CMS/409300/409352.jpg",
     "stats": {
       "matches": 0,
@@ -4599,7 +4599,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 0.75,
-    "set": "WK2",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/3372.png",
     "stats": {
       "matches": 0,
@@ -4620,7 +4620,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 2,
-    "set": "WK2",
+    "set": "Set 1",
     "image": "https://upload.wikimedia.org/wikipedia/commons/9/95/Josh_Inglis_The_Test_clip.png",
     "stats": {
       "matches": 17,
@@ -4642,7 +4642,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 1.5,
-    "set": "WK2",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/82.png",
     "stats": {
       "matches": 6,
@@ -4664,7 +4664,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 2,
-    "set": "WK2",
+    "set": "Set 3",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1280,q_80/lsci/db/PICTURES/CMS/412800/412802.jpg",
     "stats": {
       "matches": 2,
@@ -4686,7 +4686,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 2,
-    "set": "FA2",
+    "set": "Set 2",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1200,q_50/lsci/db/PICTURES/CMS/402100/402191.jpg",
     "stats": {
       "matches": 11,
@@ -4704,7 +4704,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.75,
-    "set": "FA2",
+    "set": "Set 3",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1200,q_50/lsci/db/PICTURES/CMS/379100/379190.jpg",
     "stats": {
       "matches": 12,
@@ -4722,7 +4722,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 2,
-    "set": "FA2",
+    "set": "Set 2",
     "image": "https://upload.wikimedia.org/wikipedia/commons/d/d9/Kyle_Jamieson_2015_%28cropped%29.jpg",
     "stats": {
       "matches": 15,
@@ -4744,7 +4744,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 2,
-    "set": "FA2",
+    "set": "Set 2",
     "image": "https://upload.wikimedia.org/wikipedia/commons/2/2b/Lungi_Ngidi_2022.jpg",
     "stats": {
       "matches": 28,
@@ -4766,7 +4766,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 2,
-    "set": "FA2",
+    "set": "Set 2",
     "image": "https://upload.wikimedia.org/wikipedia/commons/a/a3/Mustafizur_Rahman_%284%29_%28cropped%29.jpg",
     "stats": {
       "matches": 60,
@@ -4784,7 +4784,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 1,
-    "set": "FA2",
+    "set": "Set 2",
     "image": "https://upload.wikimedia.org/wikipedia/commons/9/9e/Umesh_Yadav.jpg",
     "stats": {
       "matches": 148,
@@ -4802,7 +4802,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UBA2",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/4546.png",
     "stats": {
       "matches": 2,
@@ -4820,7 +4820,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UAL2",
+    "set": "Set 3",
     "image": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2220%22%20fill%3D%22%230c0d10%22%2F%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%2242%22%20fill%3D%22%23151821%22%20stroke%3D%22rgba(255%2C255%2C255%2C0.12)%22%20stroke-width%3D%222%22%2F%3E%3Ctext%20x%3D%2250%22%20y%3D%2258%22%20font-family%3D%22-apple-system%2CBlinkMacSystemFont%2C'Segoe%20UI'%2CRoboto%2Csans-serif%22%20font-weight%3D%22900%22%20font-size%3D%2234%22%20fill%3D%22%23ffffff%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3EAK%3C%2Ftext%3E%3C%2Fsvg%3E",
     "stats": {
       "matches": 0,
@@ -4838,7 +4838,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UAL2",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/4554.png",
     "stats": {
       "matches": 10,
@@ -4856,7 +4856,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UAL2",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/1228.png",
     "stats": {
       "matches": 1,
@@ -4874,7 +4874,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UAL2",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/4555.png",
     "stats": {
       "matches": 0,
@@ -4892,7 +4892,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UAL2",
+    "set": "Set 3",
     "image": "https://upload.wikimedia.org/wikipedia/en/thumb/4/41/Flag_of_India.svg/960px-Flag_of_India.svg.png",
     "stats": {
       "matches": 0,
@@ -4914,7 +4914,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UWK2",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/1540.png",
     "stats": {
       "matches": 1,
@@ -4932,7 +4932,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UWK2",
+    "set": "Set 3",
     "image": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2220%22%20fill%3D%22%230c0d10%22%2F%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%2242%22%20fill%3D%22%23151821%22%20stroke%3D%22rgba(255%2C255%2C255%2C0.12)%22%20stroke-width%3D%222%22%2F%3E%3Ctext%20x%3D%2250%22%20y%3D%2258%22%20font-family%3D%22-apple-system%2CBlinkMacSystemFont%2C'Segoe%20UI'%2CRoboto%2Csans-serif%22%20font-weight%3D%22900%22%20font-size%3D%2234%22%20fill%3D%22%23ffffff%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3ERS%3C%2Ftext%3E%3C%2Fsvg%3E",
     "stats": {
       "matches": 1,
@@ -4950,7 +4950,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UWK2",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/4556.png",
     "stats": {
       "matches": 14,
@@ -4972,7 +4972,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UWK2",
+    "set": "Set 3",
     "image": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2220%22%20fill%3D%22%230c0d10%22%2F%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%2242%22%20fill%3D%22%23151821%22%20stroke%3D%22rgba(255%2C255%2C255%2C0.12)%22%20stroke-width%3D%222%22%2F%3E%3Ctext%20x%3D%2250%22%20y%3D%2258%22%20font-family%3D%22-apple-system%2CBlinkMacSystemFont%2C'Segoe%20UI'%2CRoboto%2Csans-serif%22%20font-weight%3D%22900%22%20font-size%3D%2234%22%20fill%3D%22%23ffffff%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3ESC%3C%2Ftext%3E%3C%2Fsvg%3E",
     "stats": {
       "matches": 3,
@@ -4990,7 +4990,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UWK2",
+    "set": "Set 3",
     "image": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2220%22%20fill%3D%22%230c0d10%22%2F%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%2242%22%20fill%3D%22%23151821%22%20stroke%3D%22rgba(255%2C255%2C255%2C0.12)%22%20stroke-width%3D%222%22%2F%3E%3Ctext%20x%3D%2250%22%20y%3D%2258%22%20font-family%3D%22-apple-system%2CBlinkMacSystemFont%2C'Segoe%20UI'%2CRoboto%2Csans-serif%22%20font-weight%3D%22900%22%20font-size%3D%2234%22%20fill%3D%22%23ffffff%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3EYD%3C%2Ftext%3E%3C%2Fsvg%3E",
     "stats": {
       "matches": 0,
@@ -5007,7 +5007,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UFA2",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/4545.png",
     "stats": {
       "matches": 0,
@@ -5024,7 +5024,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UFA2",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/4560.png",
     "stats": {
       "matches": 0,
@@ -5041,7 +5041,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UFA2",
+    "set": "Set 3",
     "image": "https://upload.wikimedia.org/wikipedia/commons/4/48/Prithviraj_at_Aiyyaa_event.jpg",
     "stats": {
       "matches": 0,
@@ -5058,7 +5058,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UFA2",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/3104.png",
     "stats": {
       "matches": 11,
@@ -5080,7 +5080,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UFA2",
+    "set": "Set 3",
     "image": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2220%22%20fill%3D%22%230c0d10%22%2F%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%2242%22%20fill%3D%22%23151821%22%20stroke%3D%22rgba(255%2C255%2C255%2C0.12)%22%20stroke-width%3D%222%22%2F%3E%3Ctext%20x%3D%2250%22%20y%3D%2258%22%20font-family%3D%22-apple-system%2CBlinkMacSystemFont%2C'Segoe%20UI'%2CRoboto%2Csans-serif%22%20font-weight%3D%22900%22%20font-size%3D%2234%22%20fill%3D%22%23ffffff%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3EVK%3C%2Ftext%3E%3C%2Fsvg%3E",
     "stats": {
       "matches": 0,
@@ -5097,7 +5097,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Uncapped Fast Bowlers",
+    "set": "Set 3",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_wide_w_1280,q_70/lsci/db/PICTURES/CMS/359600/359665.6.jpg",
     "stats": {
       "matches": 3,
@@ -5115,7 +5115,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "RSA",
     "basePrice": 0.75,
-    "set": "All-Rounders Set 2",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/default.png",
     "stats": {
       "matches": 0,
@@ -5133,7 +5133,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "ENG",
     "basePrice": 1.5,
-    "set": "Spinners Set 1",
+    "set": "Set 3",
     "image": "https://upload.wikimedia.org/wikipedia/commons/4/43/3_57_Rehan_Ahmed.jpg",
     "stats": {
       "matches": 0,
@@ -5150,7 +5150,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Uncapped Batters",
+    "set": "Set 3",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_wide_w_1280,q_70/lsci/db/PICTURES/CMS/416200/416288.9.jpg",
     "stats": {
       "matches": 4,
@@ -5168,7 +5168,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Uncapped Fast Bowlers",
+    "set": "Set 3",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1200,q_50/lsci/db/PICTURES/CMS/274900/274915.jpg",
     "stats": {
       "matches": 9,
@@ -5186,7 +5186,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Uncapped Fast Bowlers",
+    "set": "Set 3",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1200,q_50/lsci/db/PICTURES/CMS/417200/417271.jpg",
     "stats": {
       "matches": 0,
@@ -5207,7 +5207,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "ZIM",
     "basePrice": 0.75,
-    "set": "Fast Bowlers Set 2",
+    "set": "Set 3",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1200,q_50/lsci/db/PICTURES/CMS/414100/414129.jpg",
     "stats": {
       "matches": 2,
@@ -5225,7 +5225,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.75,
-    "set": "Fast Bowlers Set 2",
+    "set": "Set 3",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1200,q_50/lsci/db/PICTURES/CMS/360200/360287.jpg",
     "stats": {
       "matches": 34,
@@ -5243,7 +5243,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Uncapped Wicket-Keepers",
+    "set": "Set 3",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1200,q_50/lsci/db/PICTURES/CMS/344600/344661.jpg",
     "stats": {
       "matches": 0,
@@ -5260,7 +5260,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "RSA",
     "basePrice": 1,
-    "set": "All-Rounders Set 2",
+    "set": "Set 3",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1200,q_50/lsci/db/PICTURES/CMS/411800/411801.jpg",
     "stats": {
       "matches": 3,
@@ -5278,7 +5278,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "RSA",
     "basePrice": 1.5,
-    "set": "Spinners Set 1",
+    "set": "Set 3",
     "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/New_face_6-_Keshav_Maharaj.jpg/500px-New_face_6-_Keshav_Maharaj.jpg",
     "stats": {
       "matches": 2,
@@ -5296,7 +5296,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "AUS",
     "basePrice": 0.75,
-    "set": "All-Rounders Set 2",
+    "set": "Set 3",
     "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/RSA_vs_AUS_Day_1-33_Cooper_Connoly%28cropped%29.jpg/500px-RSA_vs_AUS_Day_1-33_Cooper_Connoly%28cropped%29.jpg",
     "stats": {
       "matches": 14,
@@ -5305,7 +5305,7 @@ export const IPL_PLAYERS = [
       "wickets": 0,
       "econ": 0
     },
-    "rating": 55,
+    "rating": 66,
     "team": "PBKS",
     "retentionPrice": 3,
     "isRetained": true,
@@ -5318,7 +5318,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Uncapped All-Rounders",
+    "set": "Set 3",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1200,q_50/lsci/db/PICTURES/CMS/359900/359979.jpg",
     "stats": {
       "matches": 5,
@@ -5332,11 +5332,11 @@ export const IPL_PLAYERS = [
   {
     "id": "p_915",
     "name": "Brijesh Sharma",
-    "role": "All-Rounder",
+    "role": "Bowler",
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Uncapped All-Rounders",
+    "set": "Set 3",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1280,q_80/lsci/db/PICTURES/CMS/416000/416039.jpg",
     "stats": {
       "matches": 13,
@@ -5345,7 +5345,7 @@ export const IPL_PLAYERS = [
       "runs": 2,
       "sr": 50
     },
-    "rating": 55,
+    "rating": 65,
     "team": "RR",
     "retentionPrice": 0.3,
     "isRetained": true,
@@ -5358,7 +5358,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Uncapped Batters",
+    "set": "Set 3",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1200,q_50/lsci/db/PICTURES/CMS/412500/412519.jpg",
     "stats": {
       "matches": 0,
@@ -5375,7 +5375,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Uncapped Fast Bowlers",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/default.png",
     "stats": {
       "matches": 0,
@@ -5396,7 +5396,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "ENG",
     "basePrice": 1,
-    "set": "Fast Bowlers Set 2",
+    "set": "Set 3",
     "image": "https://upload.wikimedia.org/wikipedia/commons/3/30/Richard_Gleeson.jpg",
     "stats": {
       "matches": 3,
@@ -5414,7 +5414,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "Uncapped Fast Bowlers",
+    "set": "Set 3",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1200,q_50/lsci/db/PICTURES/CMS/415600/415638.jpg",
     "stats": {
       "matches": 7,
@@ -5436,7 +5436,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "ENG",
     "basePrice": 0.75,
-    "set": "Fast Bowlers Set 2",
+    "set": "Set 3",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1200,q_50/lsci/db/PICTURES/CMS/412400/412425.jpg",
     "stats": {
       "matches": 2,
@@ -5454,7 +5454,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "AUS",
     "basePrice": 0.75,
-    "set": "All-Rounders Set 2",
+    "set": "Set 3",
     "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f5/Jack_Edwards_01_20251017.jpg/500px-Jack_Edwards_01_20251017.jpg",
     "stats": {
       "matches": 0,
@@ -8273,7 +8273,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UAL1",
+    "set": "Set 3",
     "rating": 55,
     "stats": {
       "matches": 10,
@@ -8290,7 +8290,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 0.75,
-    "set": "UWK1",
+    "set": "Set 3",
     "rating": 55,
     "stats": {
       "matches": 15,
@@ -8307,7 +8307,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 0.75,
-    "set": "FA1",
+    "set": "Set 3",
     "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/2_16_Luke_Wood_sequence_%28cropped%29.jpg/330px-2_16_Luke_Wood_sequence_%28cropped%29.jpg",
     "rating": 58,
     "stats": {
@@ -8325,7 +8325,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UBA1",
+    "set": "Set 3",
     "rating": 55,
     "stats": {
       "matches": 8,
@@ -8342,7 +8342,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UAL1",
+    "set": "Set 3",
     "rating": 55,
     "stats": {
       "matches": 22,
@@ -8359,7 +8359,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UFA1",
+    "set": "Set 3",
     "rating": 55,
     "stats": {
       "matches": 6,
@@ -8376,7 +8376,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UWK1",
+    "set": "Set 3",
     "rating": 55,
     "stats": {
       "matches": 12,
@@ -8393,7 +8393,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UFA1",
+    "set": "Set 3",
     "rating": 55,
     "stats": {
       "matches": 5,
@@ -8410,7 +8410,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "USP1",
+    "set": "Set 3",
     "rating": 55,
     "stats": {
       "matches": 7,
@@ -8427,7 +8427,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UAL1",
+    "set": "Set 3",
     "rating": 55,
     "stats": {
       "matches": 9,
@@ -8444,7 +8444,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 0.75,
-    "set": "FA1",
+    "set": "Set 3",
     "rating": 56,
     "stats": {
       "matches": 20,
@@ -8461,7 +8461,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UFA1",
+    "set": "Set 3",
     "rating": 55,
     "stats": {
       "matches": 6,
@@ -8478,9 +8478,9 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UFA1",
+    "set": "Set 3",
     "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/Auqib_Nabi_bowling_in_a_Ranji_Trophy_2024-25_match_against_Meghalaya_in_Shillong.jpg/330px-Auqib_Nabi_bowling_in_a_Ranji_Trophy_2024-25_match_against_Meghalaya_in_Shillong.jpg",
-    "rating": 55,
+    "rating": 67,
     "stats": {
       "matches": 14,
       "wickets": 18,
@@ -8500,7 +8500,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UFA1",
+    "set": "Set 3",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1200,q_50/lsci/db/PICTURES/CMS/418200/418219.jpg",
     "rating": 55,
     "stats": {
@@ -8522,7 +8522,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UBA1",
+    "set": "Set 3",
     "rating": 55,
     "stats": {
       "matches": 11,
@@ -8543,7 +8543,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UBA1",
+    "set": "Set 3",
     "rating": 55,
     "stats": {
       "matches": 16,
@@ -8564,7 +8564,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "USP1",
+    "set": "Set 2",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1200,q_50/lsci/db/PICTURES/CMS/400300/400306.jpg",
     "rating": 60,
     "stats": {
@@ -8586,7 +8586,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UBA1",
+    "set": "Set 3",
     "rating": 55,
     "stats": {
       "matches": 10,
@@ -8607,7 +8607,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UBA1",
+    "set": "Set 3",
     "rating": 55,
     "stats": {
       "matches": 8,
@@ -8628,7 +8628,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "OS",
     "basePrice": 0.3,
-    "set": "UBA1",
+    "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/2827.png",
     "rating": 55,
     "stats": {
@@ -8650,7 +8650,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UFA1",
+    "set": "Set 3",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1280,q_80/lsci/db/PICTURES/CMS/420600/420665.png",
     "rating": 55,
     "stats": {
@@ -8672,7 +8672,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "USP1",
+    "set": "Set 3",
     "rating": 55,
     "stats": {
       "matches": 5,
@@ -8693,7 +8693,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
-    "set": "UBA1",
+    "set": "Set 3",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1200,q_50/lsci/db/PICTURES/CMS/386300/386303.jpg",
     "rating": 55,
     "stats": {
@@ -8715,7 +8715,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "AFG",
     "basePrice": 1.5,
-    "set": "FA1",
+    "set": "Set 3",
     "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/Fazalhaq_Farooqi.jpg/500px-Fazalhaq_Farooqi.jpg",
     "rating": 58,
     "stats": {
@@ -8733,7 +8733,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "AFG",
     "basePrice": 1.5,
-    "set": "SP1",
+    "set": "Set 2",
     "image": "https://upload.wikimedia.org/wikipedia/commons/e/e1/Mujeeb_Ur_Rahman_celebrating.jpg",
     "rating": 60,
     "stats": {
@@ -8751,7 +8751,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "AFG",
     "basePrice": 1.5,
-    "set": "WK1",
+    "set": "Set 2",
     "rating": 62,
     "stats": {
       "matches": 19,
@@ -8768,7 +8768,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "AUS",
     "basePrice": 2,
-    "set": "BA1",
+    "set": "Set 2",
     "image": "https://upload.wikimedia.org/wikipedia/commons/c/c1/260328_D3_Jake_Fraser-McGurk_01.jpg",
     "rating": 64,
     "stats": {
@@ -8786,7 +8786,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "AUS",
     "basePrice": 1.5,
-    "set": "FA1",
+    "set": "Set 3",
     "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/1_07_Jhye.jpg/500px-1_07_Jhye.jpg",
     "rating": 58,
     "stats": {
@@ -8804,7 +8804,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "AUS",
     "basePrice": 0.75,
-    "set": "FA2",
+    "set": "Set 3",
     "rating": 55,
     "stats": {
       "matches": 14,
@@ -8821,7 +8821,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "ENG",
     "basePrice": 2,
-    "set": "Marquee Set 1",
+    "set": "Set 2",
     "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/3_14_Captain_Ben_%28cropped%29_%28cropped%29.jpg/500px-3_14_Captain_Ben_%28cropped%29_%28cropped%29.jpg",
     "rating": 62,
     "stats": {
@@ -8839,7 +8839,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "ENG",
     "basePrice": 2,
-    "set": "FA2",
+    "set": "Set 3",
     "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/16/3_34_Sonny_Baker_mugshot.jpg/500px-3_34_Sonny_Baker_mugshot.jpg",
     "rating": 55,
     "stats": {
@@ -8857,7 +8857,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "ENG",
     "basePrice": 1.5,
-    "set": "AL2",
+    "set": "Set 3",
     "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/Tom_Curran_cricketer.jpg/500px-Tom_Curran_cricketer.jpg",
     "rating": 58,
     "stats": {
@@ -8875,7 +8875,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "NZ",
     "basePrice": 1,
-    "set": "FA2",
+    "set": "Set 3",
     "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/2_10_Ben_Sears_%28cropped%29.jpg/500px-2_10_Ben_Sears_%28cropped%29.jpg",
     "rating": 55,
     "stats": {
@@ -8893,7 +8893,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "NZ",
     "basePrice": 0.75,
-    "set": "AL2",
+    "set": "Set 3",
     "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/Bevon_Jacobs.jpg/500px-Bevon_Jacobs.jpg",
     "rating": 58,
     "stats": {
@@ -8911,7 +8911,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "NZ",
     "basePrice": 2,
-    "set": "WK1",
+    "set": "Set 2",
     "rating": 68,
     "stats": {
       "matches": 29,
@@ -8928,7 +8928,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "NZ",
     "basePrice": 1.5,
-    "set": "FA1",
+    "set": "Set 3",
     "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/2_14_Will_O%27Rourke_mugshot.jpg/500px-2_14_Will_O%27Rourke_mugshot.jpg",
     "rating": 55,
     "stats": {
@@ -8946,7 +8946,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "WI",
     "basePrice": 1.5,
-    "set": "WK1",
+    "set": "Set 3",
     "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Shai_Hope.jpg/500px-Shai_Hope.jpg",
     "rating": 56,
     "stats": {
@@ -8964,7 +8964,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.75,
-    "set": "AL2",
+    "set": "Set 3",
     "rating": 55,
     "stats": {
       "matches": 32,
@@ -8981,7 +8981,7 @@ export const IPL_PLAYERS = [
     "type": "Overseas",
     "country": "NZ",
     "basePrice": 1.5,
-    "set": "AL1",
+    "set": "Set 2",
     "rating": 60,
     "excludeFromMini": true,
     "stats": {
@@ -8996,8 +8996,8 @@ export const IPL_PLAYERS = [
 
 // Fallback: assign initial SVG avatar to any player without an image
 for (const p of IPL_PLAYERS) {
-  if (!p.image) {
-    p.image = getPlayerAvatar(p.name);
+  if (!p.image || p.image.startsWith('data:image/svg+xml')) {
+    p.image = getPlayerAvatar(p.name, p.country);
   }
 }
 

@@ -4,45 +4,12 @@ import {
   upsertAuctionRecord,
 } from './directoryApi';
 import {
-  getAuctionServer,
-  getPreferredServer,
   normalizeServer,
 } from './auctionServers';
 
 /** Read one auction directory row. Returns null when directory is unavailable. */
 export async function fetchAuctionRecord(roomId) {
   return fetchFromDirectory(roomId);
-}
-
-const LOOKUP_TIMEOUT_MS = 1500;
-
-function withLookupTimeout(promise, ms) {
-  let timer;
-  return Promise.race([
-    promise,
-    new Promise((resolve) => {
-      timer = setTimeout(() => resolve(undefined), ms);
-    }),
-  ]).finally(() => clearTimeout(timer));
-}
-
-/**
- * Resolve which RTDB a room belongs to.
- *
- * The directory is authoritative, so a `?server=` hint is verified
- * when the lookup responds quickly. If directory is slow/down, the hint wins
- * after a short timeout so room entry never hangs on the directory; a missing
- * directory row also falls back to the hint.
- */
-export async function resolveRoomServer(roomId, hint = null) {
-  const hinted = normalizeServer(hint, null);
-  const record = await withLookupTimeout(
-    fetchAuctionRecord(roomId).catch(() => null),
-    LOOKUP_TIMEOUT_MS,
-  );
-  if (record) return getAuctionServer(record);
-  if (hinted) return hinted;
-  return getPreferredServer();
 }
 
 /** Update (or create) an existing directory row. Used for room-state flushes. */

@@ -1,3 +1,7 @@
+import { selectMatchmakingRoom } from '../src/lib/matchmaking.js';
+import { teamHistoryStatements } from './teamHistory.js';
+export { AuctionRoomDO } from './AuctionRoomDO.js';
+import { routeRoom } from './roomRoute.js';
 /**
  * Cloudflare Worker API for CrickAuction Directory & History
  * Database: Cloudflare D1 (SQLite)
@@ -234,6 +238,9 @@ export default {
       );
     }
 
+    const route = /^\/(ws|api)\/room\/([A-Z0-9]{1,12})$/.exec(path);
+    if (route) return routeRoom(request, env, route, json, withCors);
+
     try {
 
       // --- 1. Public Rooms Directory & Stats Consolidated (Edge-Cached 15s) ---
@@ -321,9 +328,6 @@ export default {
         const body = await request.json();
         const mode = body.mode || 'mega';
         const preferredTeam = body.preferredTeam ? String(body.preferredTeam).trim().toUpperCase() : null;
-        const preferredServer = body.preferredServer ? String(body.preferredServer).trim() : null;
-        const excluded = new Set(Array.isArray(body.excludeServers) ? body.excludeServers : []);
-        const maxTeams = mode === 'hundred' ? 8 : 10;
         const tenMinutesAgo = Date.now() - 10 * 60 * 1000;
 
         // Fetch all open public waiting rooms in the 10-min window before applying priority
@@ -337,55 +341,11 @@ export default {
            LIMIT 100`
         ).bind(mode, tenMinutesAgo).all();
 
-        let best = null;
-        for (const r of results || []) {
-          const server = r.server || 'server-1';
-          if (excluded.has(server)) continue;
-
-          const players = parseJsonField(r.players, []);
-          const humans = Array.isArray(players)
-            ? players.filter((p) => p && !p.isBot && !String(p.id || p.userId || '').startsWith('bot_'))
-            : [];
-          if (humans.length >= maxTeams) continue;
-
-          const taken = Boolean(preferredTeam && Array.isArray(players) && players.some(
-            (p) =>
-              p?.team &&
-              !p.isBot &&
-              !String(p.id || p.userId || '').startsWith('bot_') &&
-              String(p.team).trim().toUpperCase() === preferredTeam,
-          ));
-
-          const candidate = {
-            action: 'join',
-            roomId: r.id,
-            server,
-            humanCount: humans.length,
-            teamAvailable: !taken,
-            switchedServer: Boolean(preferredServer && server !== preferredServer),
-            _isPreferred: !preferredServer || server === preferredServer,
-          };
-
-          if (!best) {
-            best = candidate;
-            continue;
-          }
-          if (candidate.teamAvailable !== best.teamAvailable) {
-            if (candidate.teamAvailable) best = candidate;
-            continue;
-          }
-          if (candidate.humanCount !== best.humanCount) {
-            if (candidate.humanCount > best.humanCount) best = candidate;
-            continue;
-          }
-          if (candidate._isPreferred !== best._isPreferred && candidate._isPreferred) {
-            best = candidate;
-          }
-        }
-
-        if (!best) return json({ action: 'create' });
-        const { _isPreferred, ...match } = best;
-        return json(match);
+        const rooms = (results || []).map(row => ({ ...row, server: 'server-1', players: parseJsonField(row.players, []) }));
+        const match = selectMatchmakingRoom(rooms, { mode, preferredTeam });
+        if (!match) return json({ action: 'create' });
+        const { id: roomId, ...rest } = match;
+        return json({ action: 'join', roomId, ...rest });
       }
 
       // --- 2.0 AI Squad Rating & Analysis (Cached in D1) ---
@@ -702,37 +662,7 @@ Respond ONLY with valid JSON in this exact structure without markdown:
         const items = Array.isArray(body) ? body : (body.teams ? body.teams : [body]);
 
         // Server-side guard: filter out bot teams (only human profile history is stored in teams table)
-        const validTeams = items.filter((t) => {
-          const uid = t.user_id || t.userId || '';
-          return !String(uid).startsWith('bot_');
-        });
-
-        if (validTeams.length === 0) {
-          return json({ success: true, count: 0, note: 'Skipped bot teams' });
-        }
-
-        const statements = validTeams.map((t) => {
-          return env.DB.prepare(
-            `INSERT INTO teams (
-              id, auction_id, user_id, team_id, team_name, budget_remaining, spent, squad, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(id) DO UPDATE SET
-              team_name = excluded.team_name,
-              budget_remaining = excluded.budget_remaining,
-              spent = excluded.spent,
-              squad = excluded.squad`
-          ).bind(
-            t.id,
-            t.auction_id || t.auctionId,
-            t.user_id || t.userId,
-            t.team_id || t.teamId,
-            t.team_name || t.teamName || 'Unknown',
-            t.budget_remaining ?? t.budgetRemaining ?? 120,
-            t.spent ?? 0,
-            stringifyJsonField(t.squad || []),
-            t.created_at || Date.now()
-          );
-        });
+        const statements = teamHistoryStatements(env.DB, items);
 
         if (statements.length > 0) {
           await env.DB.batch(statements);
@@ -845,11 +775,9 @@ Respond ONLY with valid JSON in this exact structure without markdown:
         });
       }
 
-      // --- 9. Delete User History Entry ---
+      // --- 9. History Deletion Disabled (Career Stats & Badges are Permanent) ---
       if (request.method === 'DELETE' && path.startsWith('/api/teams/')) {
-        const id = path.replace('/api/teams/', '').trim();
-        await env.DB.prepare(`DELETE FROM teams WHERE id = ?`).bind(id).run();
-        return json({ success: true, id });
+        return json({ error: 'Deleting auction history is disabled to preserve career ratings and badges.' }, 403);
       }
 
       // --- 10. Admin Auctions & Stats (Single-Row Stats Read) ---

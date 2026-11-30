@@ -1006,6 +1006,6 @@ const HUNDRED_BASE_PRICE_MAP = {
 export const HUNDRED_PLAYERS = RAW_HUNDRED_PLAYERS.map((p) => ({
   ...p,
   basePrice: HUNDRED_BASE_PRICE_MAP[p.basePrice] ?? 0.031,
-  image: p.image || iplImageByName.get(p.name.toLowerCase()) || getPlayerAvatar(p.name),
+  image: p.image || iplImageByName.get(p.name.toLowerCase()) || getPlayerAvatar(p.name, p.country),
 }));
 

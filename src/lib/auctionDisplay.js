@@ -180,20 +180,58 @@ export const shouldStickToBottom = (
   return height - top - viewport <= threshold;
 };
 
+const NATIONALITY_JERSEY_COLORS = {
+  IND: { primary: '#1d5fd6', shade: '#1648ad', accent: '#fbaf5d', text: '#fde4b4' },
+  AUS: { primary: '#eab308', shade: '#ca8a04', accent: '#15803d', text: '#052e16' },
+  ENG: { primary: '#b91c1c', shade: '#991b1b', accent: '#1e3a8a', text: '#ffffff' },
+  SA: { primary: '#15803d', shade: '#166534', accent: '#facc15', text: '#fef08a' },
+  RSA: { primary: '#15803d', shade: '#166534', accent: '#facc15', text: '#fef08a' },
+  NZ: { primary: '#3f3f46', shade: '#27272a', accent: '#cbd5e1', text: '#f8fafc' },
+  WI: { primary: '#7f1d1d', shade: '#631717', accent: '#fbbf24', text: '#fef3c7' },
+  SL: { primary: '#1e3a8a', shade: '#172554', accent: '#facc15', text: '#fde047' },
+  AFG: { primary: '#1d4ed8', shade: '#1e40af', accent: '#dc2626', text: '#ffffff' },
+  BAN: { primary: '#166534', shade: '#14532d', accent: '#dc2626', text: '#ffffff' },
+  PAK: { primary: '#15803d', shade: '#14532d', accent: '#bef264', text: '#ffffff' },
+  IRE: { primary: '#059669', shade: '#047857', accent: '#1e293b', text: '#ffffff' },
+  ZIM: { primary: '#dc2626', shade: '#b91c1c', accent: '#facc15', text: '#ffffff' },
+  NED: { primary: '#ea580c', shade: '#c2410c', accent: '#1e3a8a', text: '#ffffff' },
+  SCO: { primary: '#312e81', shade: '#1e1b4b', accent: '#e2e8f0', text: '#ffffff' },
+  DEFAULT: { primary: '#2563eb', shade: '#1d4ed8', accent: '#94a3b8', text: '#f8fafc' },
+};
+
+const SHORT_JERSEY_NAMES = {
+  'bhuvneshwar kumar': 'BHUVI',
+  'ravichandran ashwin': 'ASHWIN',
+  'rahmanullah gurbaz': 'GURBAZ',
+  'naveen-ul-haq': 'NAVEEN',
+  'lakshmipathy balaji': 'BALAJI',
+  'tillakaratne dilshan': 'DILSHAN',
+  'subramaniam badrinath': 'BADRI',
+  'prabhsimran singh': 'PRABH',
+  'ramakrishna ghosh': 'GHOSH',
+  'yashvardhan dalal': 'DALAL',
+  'r.s.ambrish': 'AMBRISH',
+  'gurkeerat singh mann': 'MANN',
+};
+
 /**
- * Generate a client-side SVG data URI avatar with player initials.
+ * Generate a client-side SVG cricket jersey avatar using nationality colors and player first/short name.
  * Zero external network calls (eliminates external dicebear dependencies).
  */
-export const getPlayerAvatar = (name = 'Player') => {
+export const getPlayerAvatar = (name = 'Player', country = '') => {
   const cleanName = typeof name === 'string' && name.trim() ? name.trim() : 'Player';
   const parts = cleanName.split(/\s+/).filter(Boolean);
-  const initials = (
-    parts.length >= 2
-      ? parts[0][0] + parts[parts.length - 1][0]
-      : parts[0]?.slice(0, 2) || 'P'
-  ).toUpperCase();
+  const first = parts[0] || 'Player';
+  const last = parts[parts.length - 1] || first;
+  const shortMapped = SHORT_JERSEY_NAMES[cleanName.toLowerCase()];
+  const rawLabel = shortMapped || (first.length > 9 && last.length <= 9 ? last : first);
+  const label = rawLabel.slice(0, 9).toUpperCase();
+  const fontSize = label.length <= 3 ? 11 : label.length <= 5 ? 8.5 : label.length <= 7 ? 6.8 : 5.5;
 
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="20" fill="#0c0d10"/><circle cx="50" cy="50" r="42" fill="#151821" stroke="rgba(255,255,255,0.12)" stroke-width="2"/><text x="50" y="58" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" font-weight="900" font-size="34" fill="#ffffff" text-anchor="middle" dominant-baseline="middle">${initials}</text></svg>`;
+  const code = typeof country === 'string' ? country.trim().toUpperCase() : '';
+  const kit = NATIONALITY_JERSEY_COLORS[code] || NATIONALITY_JERSEY_COLORS.DEFAULT;
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><clipPath id="j"><path d="M33 16 L43 16 L44 20 L56 20 L57 16 L67 16 L90 33 L80 50 L73 44 L73 86 L27 86 L27 44 L20 50 L10 33 Z"/></clipPath><pattern id="m" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 6 L6 0 M-1 1 L1 -1 M5 7 L7 5" stroke="#ffffff" stroke-width="0.7" opacity="0.1"/></pattern></defs><g clip-path="url(#j)"><rect width="100" height="100" fill="${kit.primary}"/><rect x="50" y="0" width="50" height="100" fill="${kit.shade}" opacity="0.45"/><polygon points="27,86 73,26 73,42 38,86" fill="#ffffff" opacity="0.08"/><rect width="100" height="100" fill="url(#m)"/><path d="M33 16 L43 16 L43 21 L17 42 L10 33 Z" fill="${kit.accent}"/><path d="M41 16 L44 21 L56 21 L59 16" fill="none" stroke="${kit.accent}" stroke-width="2.2" stroke-linejoin="round"/><line x1="12" y1="36" x2="21" y2="49" stroke="${kit.accent}" stroke-width="2.5"/><line x1="88" y1="36" x2="79" y2="49" stroke="${kit.accent}" stroke-width="2.5"/></g><text x="50" y="59" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" font-weight="900" font-size="${fontSize}" letter-spacing="0.2" fill="${kit.text}" text-anchor="middle" dominant-baseline="middle">${label}</text></svg>`;
 
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 };

@@ -1,4 +1,4 @@
-import { db } from './firebase';
+import { db } from './firestore';
 import { collection, doc, setDoc } from 'firebase/firestore';
 import { IPL_PLAYERS } from '../data/players';
 

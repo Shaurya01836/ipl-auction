@@ -47,6 +47,13 @@ export default function TradeModal({
   const confettiTimerRef = useRef(null);
   const audioCtxRef = useRef(null);
 
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('trade-modal-toggle', { detail: Boolean(isOpen) }));
+    return () => {
+      window.dispatchEvent(new CustomEvent('trade-modal-toggle', { detail: false }));
+    };
+  }, [isOpen]);
+
   const playTradeSound = (type) => {
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;

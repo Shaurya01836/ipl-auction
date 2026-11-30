@@ -76,25 +76,24 @@ export const FEEDBACK_ITEMS = [
 
 export const RATINGS_V2_CONFIG = {
   // Edit this progress percentage (0 - 100)
-  progress: 40,
-  title: 'Ratings v2 in progress',
+  progress: 100,
+  title: 'Ratings v2 live',
   prompt: 'Think a player is rated wrong?',
   buttonText: 'Suggest a rating',
-  // Placeholder before/after player comparisons (replace with real updates as needed)
   beforeAfter: [
     {
       id: 'p1',
-      name: 'Rinku Singh',
-      role: 'Finisher',
-      oldRating: 84,
-      newRating: 88,
+      name: 'Jasprit Bumrah',
+      role: 'Pace Spearhead',
+      oldRating: 82,
+      newRating: 94,
     },
     {
       id: 'p2',
-      name: 'Mayank Yadav',
-      role: 'Fast Bowler',
-      oldRating: 78,
-      newRating: 85,
+      name: 'Suryakumar Yadav',
+      role: 'Batsman',
+      oldRating: 81,
+      newRating: 88,
     },
   ],
 };

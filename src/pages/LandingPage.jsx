@@ -1,40 +1,28 @@
+import ServerSwitcher from '../components/ServerSwitcher';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { useAuction } from "../contexts/AuctionContext";
 import {
-  getActiveServer,
-  getRtdb,
-  getAvailableServers,
-  goOfflineServer,
-  goOfflineAllServers,
-  isServerAvailable,
-} from "../lib/firebase";
-import {
   fetchUserHistory,
-  deleteUserHistoryEntry,
-  deleteAuctionRecord,
   findMatchmakingRoom,
   fetchPlatformStats,
 } from "../lib/directoryApi";
 import { generateRoomCode, normalizeRoomCode, generateSoloRoomCode } from "../lib/roomCodes";
-import { ref, remove } from "firebase/database";
 import {
   DEFAULT_AUCTION_SERVER,
+  AUCTION_SERVERS,
   SERVER_LOCAL,
   getAuctionServer,
-  getPreferredServer,
-  getServerFromSearch,
   getServerMeta,
   normalizeServer,
-  setPreferredServer,
   withServerParam,
 } from "../lib/auctionServers";
-import { localAuctionReducer, saveLocalSoloRoom, listLocalSoloRooms, deleteLocalSoloRoom } from "../lib/localAuctionEngine";
+import { localAuctionReducer, saveLocalSoloRoom, listLocalSoloRooms } from "../lib/localAuctionEngine";
 import { IPL_PLAYERS } from "../data/players";
 import { TEAMS, getTeamsForMode, findTeamById } from "../data/teams";
 import { ALL_PLAYERS } from "../lib/auctionRules";
-import { formatPurse } from "../lib/auctionDisplay";
+import { formatPurse, getPlayerAvatar } from "../lib/auctionDisplay";
 import {
   Zap,
   Loader2,
@@ -50,7 +38,6 @@ import {
   Wifi,
   Globe,
   History,
-  Trash2,
   RefreshCw,
   Clock,
   Plus,
@@ -62,12 +49,10 @@ import { calculateCustomTeamState } from "../data/retentions";
 import { applyTradeToTeams } from "../lib/tradeEngine";
 import TradeModal from "../components/TradeModal";
 import Navbar from "../components/Navbar";
-import ConfirmDialog from "../components/ConfirmDialog";
 import AuctionActivityFeed from "../components/AuctionActivityFeed";
 import Footer from "../components/Footer";
 import CommunitySection from "../components/community/CommunitySection";
 import CommunityBanner from "../components/community/CommunityBanner";
-import ServerSwitcher from "../components/ServerSwitcher";
 import PageBackground from "../components/PageBackground";
 import PanelSurface from "../components/PanelSurface";
 import { AuctionMobileBannerAd } from "../components/AdSlot";
@@ -315,30 +300,10 @@ const LandingPage = () => {
   const [roomCode, setRoomCode] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const [historyFilter, setHistoryFilter] = useState("all");
 
-  const availableServers = useMemo(() => getAvailableServers(), []);
-  const [selectedServer, setSelectedServer] = useState(() => {
-    const hinted = getServerFromSearch(window.location.search);
-    if (hinted && isServerAvailable(hinted)) return hinted;
-    const preferred = getPreferredServer();
-    return isServerAvailable(preferred) ? preferred : DEFAULT_AUCTION_SERVER;
-  });
-
-  const handleServerChange = (server) => {
-    if (!isServerAvailable(server)) return;
-    setSelectedServer(server);
-    setNotice("");
-    // Keep the URL in sync so a refresh does not snap back to an older hint.
-    const url = new URL(window.location.href);
-    url.searchParams.set("server", server);
-    window.history.replaceState({}, "", url);
-  };
-
-  useEffect(() => {
-    setPreferredServer(selectedServer);
-  }, [selectedServer]);
+  const availableServers = useMemo(() => [DEFAULT_AUCTION_SERVER], []);
+  const selectedServer = DEFAULT_AUCTION_SERVER;
 
   // Aggregated platform stats
   const [auctionStats, setAuctionStats] = useState({
@@ -351,7 +316,6 @@ const LandingPage = () => {
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState(null);
   const [expandedSession, setExpandedSession] = useState(null);
-  const [sessionToDelete, setSessionToDelete] = useState(null);
 
   const [isGuestMode, setIsGuestMode] = useState(false);
   const [guestName, setGuestName] = useState("");
@@ -517,56 +481,6 @@ const LandingPage = () => {
     );
   }, [historyData, historyFilter]);
 
-  // Confirm + delete an individual session from history
-  const handleDeleteHistory = async () => {
-    const session = sessionToDelete;
-    if (!session) return;
-
-    const roomId = session.roomId;
-    const teamDocId = session.id;
-
-    // Optimistically update the UI immediately so no refresh is needed
-    setHistoryData((prev) => prev.filter((item) => item.id !== teamDocId));
-    if (expandedSession === teamDocId) setExpandedSession(null);
-    setSessionToDelete(null);
-
-    try {
-      if (isSessionLocal(session)) {
-        deleteLocalSoloRoom(roomId);
-        await deleteAuctionRecord(roomId);
-      } else {
-        await deleteUserHistoryEntry(teamDocId);
-        await deleteAuctionRecord(roomId);
-      }
-    } catch (err) {
-      console.error("[history] Failed to delete auction session", err);
-      // Roll back the optimistic removal if the server delete failed
-      setHistoryData((prev) =>
-        prev.some((item) => item.id === teamDocId) ? prev : [session, ...prev],
-      );
-      setError("Could not delete this room. Please try again.");
-      setTimeout(() => setError(""), 3000);
-      return;
-    }
-
-    // 3. Remove room from the room's own Realtime Database if still sitting in
-    // waiting state. Never clean up the other server's namespace.
-    if (isServerAvailable(session.server)) {
-      try {
-        await remove(ref(getRtdb(session.server), `auctions/${roomId}`));
-      } catch (err) {
-        // The Supabase rows are already gone; RTDB cleanup is best-effort.
-        console.warn(
-          "[history] Failed to remove deleted auction from RTDB",
-          err,
-        );
-      } finally {
-        // Deleting history must not leave a browse-time socket open.
-        goOfflineServer(session.server);
-      }
-    }
-  };
-
   const handleGoogleSignIn = async () => {
     try {
       await loginWithGoogle();
@@ -599,8 +513,6 @@ const LandingPage = () => {
 
     setIsSubmitting(true);
     try {
-      // Disconnect all RTDB instances to guarantee zero open sockets
-      goOfflineAllServers();
 
       const roomId = generateSoloRoomCode();
       const displayName = user.displayName || "Manager";
@@ -643,47 +555,14 @@ const LandingPage = () => {
           }
         }
 
-        // BGMI-style Quick Matchmaking: try preferred server first, then auto-switch servers if busy/empty
         if (isPublicRoom && !playSolo) {
-          const excludeServers = [];
-          const maxJoinAttempts = Math.max(2, availableServers.length);
-          for (let attempt = 0; attempt < maxJoinAttempts; attempt += 1) {
-            const match = await findMatchmakingRoom({
-              mode: auctionType,
-              preferredTeam: selectedTeam,
-              userId: user.uid,
-              preferredServer: selectedServer,
-              excludeServers,
-            });
-            if (match?.action !== "join" || !match.roomId) break;
+          const match = await findMatchmakingRoom({ mode: auctionType, preferredTeam: selectedTeam, userId: user.uid });
+          if (match?.action === 'join') {
             try {
-              const resolvedServer = await joinRoomDb(
-                match.roomId,
-                user.uid,
-                {
-                  name: displayName,
-                  team: match.teamAvailable === false ? "" : selectedTeam,
-                },
-                match.server,
-              );
-              const actualServer = resolvedServer || match.server || selectedServer;
-              if (actualServer !== selectedServer) {
-                setNotice(
-                  `${getServerMeta(selectedServer).label} had no open ${auctionType.toUpperCase()} room or was busy, so you were matched on ${getServerMeta(actualServer).label}.`,
-                );
-                setTimeout(() => setNotice(""), 6000);
-              }
-              setSelectedServer(actualServer);
-              navigate(withServerParam(`/lobby/${match.roomId}`, actualServer));
+              await joinRoomDb(match.roomId, user.uid, { name: displayName, team: match.teamAvailable ? selectedTeam : '' });
+              navigate(withServerParam('/lobby/' + match.roomId, selectedServer));
               return;
-            } catch {
-              // Room filled or server busy; retry once excluding that server before creating a new room
-              if (match.server && !excludeServers.includes(match.server)) {
-                excludeServers.push(match.server);
-              } else {
-                break;
-              }
-            }
+            } catch { /* Another manager can claim the last seat before we join. */ }
           }
         }
 
@@ -721,15 +600,9 @@ const LandingPage = () => {
         }
 
         const actualServer = result?.server || selectedServer;
-        setSelectedServer(actualServer);
+
         if (!playSolo) {
           localStorage.setItem('crickauction_room_cooldown_until', String(Date.now() + 30000));
-        }
-        if (result?.fellBack) {
-          setNotice(
-            `${getServerMeta(result.requestedServer).label} was full, so this room was created on ${getServerMeta(actualServer).label}.`,
-          );
-          setTimeout(() => setNotice(""), 6000);
         }
         navigate(withServerParam(`/lobby/${newRoomId}`, actualServer));
       } else if (activeTab === "join") {
@@ -743,13 +616,10 @@ const LandingPage = () => {
           team: "",
         });
         const actualServer = resolvedServer || selectedServer;
-        setSelectedServer(actualServer);
+
         navigate(withServerParam(`/lobby/${code}`, actualServer));
       }
     } catch (error) {
-      // createRoom/joinRoomDb may have opened a probe socket before failing.
-      // The landing page must stay browse-only; the room page will reconnect.
-      goOfflineServer(getActiveServer());
       setError(
         error.message || "Failed to create/join room. Please try again.",
       );
@@ -1007,14 +877,13 @@ const LandingPage = () => {
                     Auction Server
                   </span>
                   <p className="text-[8px] sm:text-[9px] text-gray-500 font-medium mt-0.5">
-                    Lobbies and history are separate per server.
+                    Online auction rooms and history.
                   </p>
                 </div>
                 <div className="shrink-0">
                   <ServerSwitcher
-                    servers={availableServers}
+                    servers={AUCTION_SERVERS}
                     value={selectedServer}
-                    onChange={handleServerChange}
                   />
                 </div>
               </div>
@@ -1395,7 +1264,7 @@ const LandingPage = () => {
                         <span className="truncate">Cloud Room Format</span>
                       </div>
                       <span className="text-gray-400 font-bold uppercase shrink-0 text-[7.5px] sm:text-[9px]">
-                        Firebase RTDB Server
+                        Auction Server
                       </span>
                     </div>
                   ) : null}
@@ -1661,21 +1530,6 @@ const LandingPage = () => {
                                     {session.squad.length} players
                                   </span>
                                 </div>
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation(); // Prevent accordion toggle
-                                    setSessionToDelete(session);
-                                  }}
-                                  title="Delete History"
-                                  aria-label="Delete history"
-                                  className="p-1 sm:p-1.5 rounded-lg text-gray-400 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
-                                >
-                                  <Trash2
-                                    size={12}
-                                    className="sm:w-[13px] sm:h-[13px]"
-                                  />
-                                </button>
                                 <ChevronDown
                                   size={12}
                                   className={`text-gray-400 transition-transform duration-300 sm:w-3.5 sm:h-3.5 ${isExpanded ? "rotate-180" : ""}`}
@@ -1865,11 +1719,6 @@ const LandingPage = () => {
               </div>
             )}
 
-            {notice && (
-              <p className="mt-4 text-xs text-amber-400 font-bold text-center">
-                {notice}
-              </p>
-            )}
 
             {error && (
               <p className="mt-4 text-xs text-red-500 font-bold text-center">
@@ -1879,19 +1728,6 @@ const LandingPage = () => {
           </div>
         </div>
       </PanelSurface>
-
-
-
-      <ConfirmDialog
-        isOpen={!!sessionToDelete}
-        title="Delete This Room?"
-        description="This permanently removes the room and its squad history for everyone. This action cannot be undone."
-        detail={sessionToDelete ? `Room ${sessionToDelete.roomId}` : ""}
-        confirmLabel="Delete"
-        cancelLabel="Cancel"
-        onConfirm={handleDeleteHistory}
-        onCancel={() => setSessionToDelete(null)}
-      />
 
       <TradeModal
         isOpen={showPreTradeModal}

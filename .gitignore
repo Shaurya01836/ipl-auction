@@ -38,3 +38,6 @@ AGENTS.md
 
 # Local-only promo poster tool
 src/pages/PromoGenerator.jsx
+
+# Wrangler local databases and generated bundles
+.wrangler/

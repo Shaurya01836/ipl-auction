@@ -144,19 +144,34 @@ test('r2 rounds to two decimal places and handles floating point drift', () => {
   assert.equal(r2('45.678'), 45.68);
 });
 
-test('getPlayerAvatar generates offline-safe inline SVG data URI with player initials', () => {
+test('getPlayerAvatar generates offline-safe inline SVG data URI with player first name', () => {
   const vk = getPlayerAvatar('Virat Kohli');
   assert.ok(vk.startsWith('data:image/svg+xml;utf8,'));
-  assert.ok(decodeURIComponent(vk).includes('VK'));
+  assert.ok(decodeURIComponent(vk).includes('VIRAT'));
 
   const single = getPlayerAvatar('Dhoni');
-  assert.ok(decodeURIComponent(single).includes('DH'));
+  assert.ok(decodeURIComponent(single).includes('DHONI'));
 
   const empty = getPlayerAvatar('');
-  assert.ok(decodeURIComponent(empty).includes('PL'));
+  assert.ok(decodeURIComponent(empty).includes('PLAYER'));
 
   const nullVal = getPlayerAvatar(null);
-  assert.ok(decodeURIComponent(nullVal).includes('PL'));
+  assert.ok(decodeURIComponent(nullVal).includes('PLAYER'));
+
+  const indJersey = decodeURIComponent(getPlayerAvatar('Virat Kohli', 'IND'));
+  assert.ok(indJersey.includes('#1d5fd6') && indJersey.includes('#fbaf5d') && indJersey.includes('VIRAT'));
+
+  const ausJersey = decodeURIComponent(getPlayerAvatar('Pat Cummins', 'AUS'));
+  assert.ok(ausJersey.includes('#eab308') && ausJersey.includes('PAT'));
+
+  const bhuviJersey = decodeURIComponent(getPlayerAvatar('Bhuvneshwar Kumar', 'IND'));
+  assert.ok(bhuviJersey.includes('BHUVI'));
+
+  const nzJersey = decodeURIComponent(getPlayerAvatar('Trent Boult', 'NZ'));
+  assert.ok(nzJersey.includes('#3f3f46') && nzJersey.includes('TRENT'));
+
+  const rsaJersey = decodeURIComponent(getPlayerAvatar('Kagiso Rabada', 'RSA'));
+  assert.ok(rsaJersey.includes('#15803d') && rsaJersey.includes('KAGISO'));
 });
 
 test('in-memory live team ratings calculates avgRating and sorts teams correctly', () => {

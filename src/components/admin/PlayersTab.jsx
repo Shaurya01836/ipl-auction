@@ -12,6 +12,8 @@ const PlayersTab = ({
   setPlayerSearch,
   playerRoleFilter,
   setPlayerRoleFilter,
+  hideLegends = false,
+  setHideLegends,
   playerSortBy,
   setPlayerSortBy,
   playerPage,
@@ -22,6 +24,10 @@ const PlayersTab = ({
 }) => {
   // Apply Filters & Sorting
   let filtered = [...allPlayers];
+
+  if (hideLegends) {
+    filtered = filtered.filter((p) => p.set !== 'Legends');
+  }
 
   if (playerSearch.trim()) {
     const term = playerSearch.toLowerCase().trim();
@@ -124,6 +130,18 @@ const PlayersTab = ({
               {roleItem.label}
             </button>
           ))}
+          {setHideLegends && (
+            <button
+              type="button"
+              onClick={() => setHideLegends((prev) => !prev)}
+              className={`ml-auto px-4 py-2 rounded-xl font-bold text-[10px] sm:text-xs uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap active:scale-[0.98] ${hideLegends
+                ? 'bg-amber-400 text-black shadow-[0_4px_20px_rgba(251,191,36,0.15)]'
+                : 'bg-white/5 text-slate-400 hover:text-white hover:bg-white/10 border border-white/5'
+                }`}
+            >
+              {hideLegends ? 'Legends Hidden' : 'Hide Legends'}
+            </button>
+          )}
         </div>
       </div>
 
