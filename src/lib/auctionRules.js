@@ -28,22 +28,7 @@ export const shuffleArray = (array) => {
   return a;
 };
 
-/** Build the shuffled lot order for an auction type (mini is fully randomized; mega/standard modes group by set). */
 export function generatePlayerOrder(auctionType = 'mega', options = {}) {
-  if (auctionType === 'legends') {
-    const byRole = {};
-    IPL_PLAYERS.forEach((p, i) => {
-      if (p.set === 'Legends') {
-        (byRole[p.role] ||= []).push(i);
-      }
-    });
-    const order = [];
-    ['Batsman', 'All-Rounder', 'Wicket-Keeper', 'Bowler'].forEach((role) => {
-      if (byRole[role]) order.push(...shuffleArray(byRole[role]));
-    });
-    return order;
-  }
-
   if (auctionType === 'hundred') {
     const marquee = [];
     const rest = [];
@@ -54,10 +39,13 @@ export function generatePlayerOrder(auctionType = 'mega', options = {}) {
     return [...shuffleArray(marquee), ...shuffleArray(rest)];
   }
 
-  if (auctionType === 'mini') {
-    const userReleased = options?.userReleasedPlayerIds || [];
-    const poolIndices = getMiniAuctionPoolIndices(userReleased);
-    return shuffleArray(poolIndices);
+  if (auctionType === 'mini' || auctionType === 'legends') {
+    const poolIndices = auctionType === 'mini'
+      ? getMiniAuctionPoolIndices(options?.userReleasedPlayerIds || [])
+      : IPL_PLAYERS.flatMap((player, index) => player.set === 'Legends' ? [index] : []);
+    const ratingBand = (index) => Math.floor(Math.min(IPL_PLAYERS[index].rating, 70) / 5);
+    // Stable sort preserves the shuffle within the 70+ opener and each lower five-point band.
+    return shuffleArray(poolIndices).sort((a, b) => ratingBand(b) - ratingBand(a));
   }
 
   // All other modes (mega, sprint11, sprint5) use all modern players grouped by set (Marquee first)

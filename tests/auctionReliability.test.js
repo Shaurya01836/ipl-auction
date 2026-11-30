@@ -15,6 +15,7 @@ import {
 } from '../src/lib/auctionRules.js';
 import { pausedRemainingMs } from '../src/lib/auctionDisplay.js';
 import { IPL_PLAYERS } from '../src/data/players.js';
+import { getMiniAuctionPoolIndices } from '../src/data/retentions.js';
 import {
   transactBid,
   transactRoomPlayersSale,
@@ -56,12 +57,19 @@ test('mega player order contains every modern player exactly once', () => {
   assert.equal(new Set(order).size, modernPlayers.length);
 });
 
-test('legends player order contains every legend player exactly once', () => {
+test('legends draw contains every legend once and opens with a mixed-role 70+ band', (t) => {
+  t.mock.method(Math, 'random', () => 0.999999);
   const legendPlayers = IPL_PLAYERS.filter((p) => p.set === 'Legends');
   const indianLegends = legendPlayers.filter((p) => p.type === 'Indian');
   const order = generatePlayerOrder('legends');
   assert.equal(order.length, legendPlayers.length);
   assert.equal(new Set(order).size, legendPlayers.length);
+  const draw = order.map(index => IPL_PLAYERS[index]);
+  assert.ok(draw.every(player => player.set === 'Legends'));
+  const opener = legendPlayers.filter(player => player.rating >= 70);
+  assert.deepEqual(draw.slice(0, opener.length), opener);
+  const bands = draw.map(player => Math.floor(Math.min(player.rating, 70) / 5));
+  assert.deepEqual(bands, [...bands].sort((a, b) => b - a));
   assert.ok(indianLegends.length >= 70, `must have at least 70 Indian players for 10-team 11-man squads, got ${indianLegends.length}`);
 });
 
@@ -413,18 +421,21 @@ test('getNextUnsoldPlayerIndex: strictly skips sold players and never repeats al
   assert.equal(rtdbNext, 1, 'must handle RTDB object keyed playerOrder smoothly');
 });
 
-test('mini auction: player pool is randomized across sets and sequential queue matches next lot', () => {
+test('mini auction draws higher rating bands first and the queue matches the next lot', (t) => {
+  const random = t.mock.method(Math, 'random', () => 0);
   const miniOrder = generatePlayerOrder('mini');
   assert.ok(miniOrder.length > 50, 'mini order should have available released/unassigned players');
 
-  // Verify that sets are mixed rather than clustered in chunks
-  const sets = miniOrder.map(idx => IPL_PLAYERS[idx]?.set).filter(Boolean);
-  let transitions = 0;
-  for (let i = 1; i < Math.min(50, sets.length); i++) {
-    if (sets[i] !== sets[i - 1]) transitions++;
-  }
-  // In a shuffled list of different sets, transitions should be high (> 50% of pairs)
-  assert.ok(transitions > 20, 'sets must be randomized across lots rather than clustered by set');
+  random.mock.mockImplementation(() => 0.999999);
+  const secondOrder = generatePlayerOrder('mini');
+  // The second shuffle makes no swaps, so every 70+ player should keep their pool order.
+  const openingPool = getMiniAuctionPoolIndices().filter(idx => IPL_PLAYERS[idx].rating >= 70);
+  assert.deepEqual(secondOrder.slice(0, openingPool.length), openingPool);
+  const bands = order => order.map(idx => Math.floor(Math.min(IPL_PLAYERS[idx].rating, 70) / 5));
+  const expectedBands = bands(miniOrder).sort((a, b) => b - a);
+  assert.deepEqual(bands(miniOrder), expectedBands);
+  assert.deepEqual(bands(secondOrder), expectedBands);
+  assert.notDeepEqual(secondOrder, miniOrder, 'players within a band should change order across draws');
 
   // Verify upcoming queue resolution:
   const currentLotPlayer = IPL_PLAYERS[miniOrder[0]];
