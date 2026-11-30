@@ -235,6 +235,6 @@ export function buildUserProfileStats(userId, remoteHistory = [], filter = 'all'
     totalPlayers,
     totalSpent: Number(totalSpent.toFixed(2)),
     modeBreakdown: Object.values(modeBreakdown),
-    recentFinishes: recentFinishes.slice(0, 12),
+    recentFinishes: recentFinishes.slice(0, 5),
   };
 }

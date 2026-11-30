@@ -239,7 +239,14 @@ export default {
     }
 
     const route = /^\/(ws|api)\/room\/([A-Z0-9]{1,12})$/.exec(path);
-    if (route) return routeRoom(request, env, route, json, withCors);
+    if (route) {
+      try {
+        return await routeRoom(request, env, route, json, withCors);
+      } catch (err) {
+        console.error('[room-route-error]', err);
+        return json({ error: 'Room service unavailable. Please try again.' }, 500);
+      }
+    }
 
     try {
 
