@@ -13,7 +13,9 @@ export function teamHistoryStatements(db, items) {
         team_name = excluded.team_name,
         budget_remaining = excluded.budget_remaining,
         spent = excluded.spent,
-        squad = excluded.squad`
+        squad = excluded.squad
+      WHERE (teams.team_name, teams.budget_remaining, teams.spent, teams.squad)
+        IS NOT (excluded.team_name, excluded.budget_remaining, excluded.spent, excluded.squad)`
     ).bind(
       t.id,
       t.auction_id || t.auctionId,

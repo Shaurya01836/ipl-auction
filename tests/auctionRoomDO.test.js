@@ -26,6 +26,7 @@ function fixture() {
     batch: async statements => statements.map(stmt => ({results:stmt.all()})),
   } };
   let room = new AuctionRoomDO(ctx, env);
+  const stateWrites = () => sqlite.prepare('SELECT total_changes() AS n').get().n;
   function socket(uid) {
     const ws = { uid, readyState: 1, events: [], deserializeAttachment: () => ({uid}),
       send(s) { this.events.push(JSON.parse(s)); }, close(code) { this.readyState = 3; this.code = code; } };
@@ -40,7 +41,7 @@ function fixture() {
     await room.webSocketMessage(ws, JSON.stringify({...action,requestId}));
     return ws.events.find(e => e.requestId === requestId)?.error;
   }
-  return {ctx, directory, socket, http, send, read: () => room.read(), get room() {return room;}, restore() {room = new AuctionRoomDO(ctx,env);} };
+  return {ctx, directory, socket, http, send, stateWrites, read: () => room.read(), get room() {return room;}, restore() {room = new AuctionRoomDO(ctx,env);} };
 }
 async function lobby(isPublic = false) {
   const f = fixture();
@@ -77,6 +78,58 @@ test('room serializes competing bids, rejects stale clicks, settles a purse and 
   assert.equal(f.read().currentIndex,1);
   assert.notEqual(f.read().currentAuction.playerId,id);
 });
+test('warm bids and resyncs use the committed snapshot, then reload once after restart', async t => {
+  const f = await lobby();
+  await f.send(f.host, {type:'start'});
+  const sql = t.mock.method(f.ctx.storage.sql, 'exec');
+  const reads = () => sql.mock.calls.filter(call => call.arguments[0].startsWith('SELECT key,value FROM state')).length;
+  const id = f.read().currentAuction.playerId;
+  assert.equal(await f.send(f.host, {type:'bid', expectedPlayerId:id, amount:10}), undefined);
+  await f.send(f.guest, {type:'resync'});
+  assert.equal(f.guest.events.at(-1).room.currentAuction.currentBid, 10);
+  assert.equal(reads(), 0);
+  f.restore();
+  await f.send(f.guest, {type:'resync'});
+  assert.equal(f.guest.events.at(-1).room.currentAuction.currentBid, 10);
+  assert.equal(reads(), 1);
+});
+
+test('active-room writes preserve chat, repeat joins, bid extensions and settlement', async t => {
+  t.mock.timers.enable({apis:['Date'], now:10000});
+  const f = await lobby();
+  await f.send(f.host, {type:'start'});
+  await f.room.alarm(); // Flush the directory so only the live lot needs an alarm.
+  const alarm = t.mock.method(f.ctx.storage, 'setAlarm');
+  let lastWrites = f.stateWrites();
+  function checkWrites(state, sets) {
+    assert.deepEqual([f.stateWrites() - lastWrites, alarm.mock.callCount()], [state, sets]);
+    lastWrites = f.stateWrites();
+    alarm.mock.resetCalls();
+  }
+  const originalDeadline = f.ctx.deadline;
+  for (let i = 0; i < 10; i++) {
+    assert.equal(await f.send(f.host, {type:'chat', kind:'text', text:'message ' + i}), undefined);
+  }
+  assert.equal(f.guest.events.at(-1).message.text, 'message 9');
+  assert.equal(f.ctx.deadline, originalDeadline);
+  checkWrites(10, 0);
+  const events = f.guest.events.length;
+  for (let i = 0; i < 3; i++) assert.equal((await f.http('guest', {type:'join', team:'CSK'})).status, 200);
+  assert.equal(f.guest.events.length, events);
+  checkWrites(0, 0);
+  t.mock.timers.tick(8000);
+  const id = f.read().currentAuction.playerId;
+  assert.equal(await f.send(f.host, {type:'bid', expectedPlayerId:id, amount:10}), undefined);
+  assert.ok(f.ctx.deadline > originalDeadline);
+  assert.equal(f.ctx.deadline, f.read().currentAuction.timerEndsAt);
+  checkWrites(1, 1);
+  t.mock.timers.tick(f.ctx.deadline - Date.now());
+  await f.room.alarm();
+  assert.equal(f.read().currentAuction.status, 'sold');
+  assert.equal(f.ctx.deadline, Date.now() + 5000);
+  checkWrites(4, 1);
+});
+
 test('squad and overseas ceilings apply to authoritative stored teams',async () => {
   const f = await lobby();
   await f.send(f.host,{type:'start'});
@@ -90,6 +143,61 @@ test('squad and overseas ceilings apply to authoritative stored teams',async () 
   assert.match(await f.send(f.guest,action),/overseas/i);
   f.room.put('squadLimit',0);
   assert.match(await f.send(f.guest,action),/squad/i);
+});
+
+test('a bot alarm survives chat and is rearmed on a cold join and early delivery', async t => {
+  t.mock.timers.enable({apis:['Date'], now:10000});
+  const f = await lobby(true);
+  await f.room.alarm();
+  const botAt = f.read().botAt;
+  const alarm = t.mock.method(f.ctx.storage, 'setAlarm');
+  await f.send(f.host, {type:'chat', kind:'text', text:'hello'});
+  assert.equal(alarm.mock.callCount(), 0);
+  f.restore();
+  await f.http('guest', {type:'join'});
+  assert.deepEqual(alarm.mock.calls.map(call => call.arguments[0]), [botAt]);
+  f.ctx.deadline = null;
+  await f.room.alarm();
+  assert.equal(f.ctx.deadline, botAt);
+  t.mock.timers.tick(botAt - Date.now());
+  await f.room.alarm();
+  assert.equal(f.read().players.filter(p => p.isBot).length, 1);
+  assert.ok(f.ctx.deadline > botAt);
+  assert.equal(f.ctx.deadline, f.read().botAt);
+});
+
+test('failed scheduling and a superseded write cannot suppress the next required alarm', async t => {
+  t.mock.timers.enable({apis:['Date'], now:10000});
+  const f = fixture();
+  const state = deadline => ({status:'active', currentAuction:{status:'bidding', timerEndsAt:deadline}});
+  let finishFirst;
+  const set = t.mock.method(f.ctx.storage, 'setAlarm');
+  set.mock.mockImplementationOnce(() => new Promise(resolve => { finishFirst = resolve; }));
+  const first = f.room.schedule(state(20000));
+  await f.room.schedule(state(30000));
+  finishFirst();
+  await first;
+  await f.room.schedule(state(30000));
+  set.mock.mockImplementationOnce(async () => { throw new Error('alarm storage failure'); });
+  await assert.rejects(f.room.schedule(state(20000)), /storage failure/);
+  await f.room.schedule(state(20000));
+  assert.deepEqual(set.mock.calls.map(call => call.arguments[0]), [20000,30000,20000,20000]);
+});
+
+test('failed directory sync schedules recovery and a retried alarm restores the lot deadline', async t => {
+  t.mock.timers.enable({apis:['Date'], now:10000});
+  const f = await lobby();
+  await f.send(f.host, {type:'start'});
+  t.mock.method(f.room, 'mirror').mock.mockImplementationOnce(async () => { throw new Error('D1 unavailable'); });
+  await assert.rejects(f.room.alarm(), /D1 unavailable/);
+  assert.ok(f.read().dirty);
+  assert.equal(f.ctx.deadline, Date.now() + 5000);
+  t.mock.timers.tick(5000);
+  f.restore();
+  await f.room.alarm();
+  assert.equal(f.read().dirty, null);
+  assert.equal(f.ctx.deadline, f.read().currentAuction.timerEndsAt);
+  assert.equal(f.directory.prepare('SELECT status FROM auctions').get().status, 'active');
 });
 test('human selection evicts bot atomically, host loss promotes an online human, kick survives restore',async () => {
   const f = await lobby();
@@ -154,6 +262,24 @@ test('staged legacy room retains its code, roster, purse and paused lot after re
   assert.equal(migrated.directory.prepare('SELECT count(*) AS n FROM legacy_room_parts').get().n,0);
 });
 
+test('directory retry preserves counters and history and still repairs changed data', async () => {
+  const f = await lobby();
+  await f.send(f.host, {type:'start'});
+  await f.send(f.host, {type:'end'});
+  await f.room.alarm();
+  const completed = f.read();
+  const count = () => f.directory.prepare('SELECT total_changes() AS n').get().n;
+  const before = count();
+  await f.room.mirror(completed);
+  assert.equal(count() - before, 0);
+  f.directory.exec("UPDATE auctions SET settings=NULL; UPDATE teams SET team_name='stale' WHERE user_id='guest'");
+  const changed = count();
+  await f.room.mirror(completed);
+  assert.equal(count() - changed, 2);
+  assert.ok(f.directory.prepare('SELECT settings FROM auctions').get().settings);
+  assert.notEqual(f.directory.prepare("SELECT team_name FROM teams WHERE user_id='guest'").get().team_name, 'stale');
+});
+
 test('pass votes reset on new bids and the current leader must consent', async () => {
   const f = await lobby();
   await f.send(f.host,{type:'start'});
@@ -183,6 +309,12 @@ test('only the last host socket disconnect pauses a live lot and reconnect prese
   f.socket('host');
   await f.http('host',{type:'join'});
   assert.equal(f.read().currentAuction.timerEndsAt,Date.now()+13000);
+  assert.equal(f.read().players.find(p => p.id === 'host').isOnline, true);
+  await f.room.alarm();
+  assert.equal(f.ctx.deadline, Date.now()+13000);
+  const deadline = f.ctx.deadline;
+  await f.http('host',{type:'join'});
+  assert.equal(f.ctx.deadline, deadline);
 });
 test('a Mini trade requires the receiving franchise to accept and is applied only once',async () => {
   const f = fixture();

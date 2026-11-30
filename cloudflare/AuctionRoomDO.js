@@ -28,18 +28,26 @@ export class AuctionRoomDO {
     this.sql.exec('CREATE TABLE IF NOT EXISTS state (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
   }
   read() {
-    return Object.fromEntries([...this.sql.exec('SELECT key,value FROM state')].map(row => [row.key, JSON.parse(row.value)]));
+    // A new instance reloads from SQLite after hibernation. Callers clone before editing.
+    return this.cachedState ??= Object.fromEntries([...this.sql.exec('SELECT key,value FROM state')].map(row => [row.key, JSON.parse(row.value)]));
   }
   put(key, value) {
+    this.cachedState = undefined;
     this.sql.exec('INSERT OR REPLACE INTO state VALUES (?,?)', key, JSON.stringify(value));
   }
   snapshot(ws, r) {
     const { dirty, cooldown, botAt, ...room } = r;
     ws.send(JSON.stringify({ type: 'ROOM_SNAPSHOT', room, serverNow: Date.now() }));
   }
-  schedule(r) {
+  async schedule(r) {
     const at = Math.min(nextDeadline(r), r.dirty ? Date.now() + 100 : Infinity);
-    return Number.isFinite(at) ? this.ctx.storage.setAlarm(at) : this.ctx.storage.deleteAlarm();
+    if (at > Date.now() && this.confirmedAlarm?.at === at) return;
+    this.confirmedAlarm = undefined;
+    if (!Number.isFinite(at)) return this.ctx.storage.deleteAlarm();
+    // A superseded or failed write must never confirm a newer schedule.
+    const alarm = this.confirmedAlarm = {};
+    await this.ctx.storage.setAlarm(at);
+    alarm.at = at;
   }
   async save(before, r, type) {
     const ops = [];
@@ -62,6 +70,7 @@ export class AuctionRoomDO {
         if (!['dirty','botAt','cooldown'].includes(key)) ops.push(...diff);
       }
     });
+    this.cachedState = r;
     const scheduled = this.schedule(r);
     if (ops.length || message) {
       const data = JSON.stringify({ type: type || 'ROOM_UPDATE', ops, message });
@@ -102,8 +111,9 @@ export class AuctionRoomDO {
       const r = structuredClone(before);
       if (a) {
         const type = command(r, uid, a, Date.now());
-        if (a.type === 'join' && this.ctx.getWebSockets(uid).length) presence(r, uid, true, Date.now());
-        await this.save(before, r, type);
+        const presenceChange = a.type === 'join' && this.ctx.getWebSockets(uid).length && presence(r, uid, true, Date.now());
+        if (a.type === 'join' && !type && !presenceChange) await this.schedule(before);
+        else await this.save(before, r, type);
         return Response.json({ server: r.server });
       }
       const [client, ws] = Object.values(new globalThis.WebSocketPair());
@@ -161,6 +171,7 @@ export class AuctionRoomDO {
   }
   webSocketError(ws) { return this.webSocketClose(ws); }
   async alarm() {
+    this.confirmedAlarm = undefined;
     const before = this.read();
     if (!before.id) return;
     const r = structuredClone(before);
@@ -170,6 +181,7 @@ export class AuctionRoomDO {
       try { await this.mirror(r); }
       catch (error) {
         const latest = this.read();
+        this.confirmedAlarm = undefined;
         await this.ctx.storage.setAlarm(Math.min(nextDeadline(latest), Date.now() + 5000));
         throw error;
       }
@@ -196,7 +208,11 @@ export class AuctionRoomDO {
     ];
     if (terminal) stmts.push(db.prepare(`UPDATE platform_stats SET active_count=MAX(0,active_count-1)
       WHERE id='global' AND EXISTS(SELECT 1 FROM auctions WHERE id=? AND status NOT IN ('completed','cancelled'))`).bind(r.id));
-    stmts.push(db.prepare('UPDATE auctions SET status=?,host_online=?,players=?,settings=?,banned_players=? WHERE id=? AND created_at=?')
+    stmts.push(db.prepare(`UPDATE auctions SET (status,host_online,players,settings,banned_players) =
+        (v.status,v.online,v.players,v.settings,v.banned)
+      FROM (SELECT ? AS status, ? AS online, ? AS players, ? AS settings, ? AS banned) AS v
+      WHERE id=? AND created_at=? AND (auctions.status,host_online,auctions.players,auctions.settings,banned_players)
+        IS NOT (v.status,v.online,v.players,v.settings,v.banned)`)
       .bind(status,+hostOnline(r),JSON.stringify(terminal ? r.players : r.players.filter(p => !p.isBot)),JSON.stringify(settings),JSON.stringify(r.bannedPlayers),r.id,r.createdAt));
     if (r.status === 'completed') stmts.push(...teamHistoryStatements(db, r.roomTeams));
     if (r.legacyImport) stmts.push(db.prepare('DELETE FROM legacy_room_parts WHERE id=?').bind(r.id));
