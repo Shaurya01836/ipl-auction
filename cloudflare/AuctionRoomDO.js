@@ -33,15 +33,18 @@ export class AuctionRoomDO {
   }
   put(key, value) {
     this.cachedState = undefined;
-    this.sql.exec('INSERT OR REPLACE INTO state VALUES (?,?)', key, JSON.stringify(value));
+    this.sql.exec('INSERT INTO state (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value', key, JSON.stringify(value));
   }
   snapshot(ws, r) {
     const { dirty, cooldown, botAt, ...room } = r;
     ws.send(JSON.stringify({ type: 'ROOM_SNAPSHOT', room, serverNow: Date.now() }));
   }
   async schedule(r) {
-    const at = Math.min(nextDeadline(r), r.dirty ? Date.now() + 100 : Infinity);
-    if (at > Date.now() && this.confirmedAlarm?.at === at) return;
+    const now = Date.now();
+    const at = Math.min(nextDeadline(r), r.dirty ? now + 100 : Infinity);
+    const confirmed = this.confirmedAlarm?.at;
+    // An earlier pending wake-up can flush the directory without delaying the next game event.
+    if (confirmed > now && (confirmed === at || (r.dirty && confirmed < at))) return;
     this.confirmedAlarm = undefined;
     if (!Number.isFinite(at)) return this.ctx.storage.deleteAlarm();
     // A superseded or failed write must never confirm a newer schedule.

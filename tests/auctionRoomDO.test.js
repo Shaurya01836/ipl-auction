@@ -130,6 +130,29 @@ test('active-room writes preserve chat, repeat joins, bid extensions and settlem
   checkWrites(4, 1);
 });
 
+test('chat and a repeat join during directory sync preserve broadcasts and the bid deadline', async t => {
+  t.mock.timers.enable({apis:['Date'], now:10000});
+  const f = await lobby();
+  await f.send(f.host, {type:'start'});
+  const firstSync = f.ctx.deadline;
+  const auctionDeadline = f.read().currentAuction.timerEndsAt;
+  const alarm = t.mock.method(f.ctx.storage, 'setAlarm');
+  const writes = f.stateWrites();
+  for (let i = 0; i < 10; i++) {
+    t.mock.timers.tick(5);
+    assert.equal(await f.send(f.host, {type:'chat', kind:'text', text:'pending ' + i}), undefined);
+    assert.equal(f.guest.events.at(-1).message.text, 'pending ' + i);
+  }
+  t.mock.timers.tick(5);
+  assert.equal((await f.http('guest', {type:'join'})).status, 200);
+  assert.deepEqual([f.stateWrites() - writes, alarm.mock.callCount()], [10, 0]);
+  assert.equal(f.ctx.deadline, firstSync);
+  t.mock.timers.tick(firstSync - Date.now());
+  await f.room.alarm();
+  assert.equal(f.read().dirty, null);
+  assert.equal(f.ctx.deadline, auctionDeadline);
+});
+
 test('squad and overseas ceilings apply to authoritative stored teams',async () => {
   const f = await lobby();
   await f.send(f.host,{type:'start'});
