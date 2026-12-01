@@ -42,6 +42,7 @@ import AuctionCountdown from '../components/AuctionCountdown';
 import { AuctionRoomAd, AuctionTeamsInFeedAd, AuctionSidebarActivityAd, DEFAULT_AUCTION_ROOM_SLOT } from '../components/AdSlot';
 import useRoomServer from '../hooks/useRoomServer';
 import { SERVER_LOCAL, withServerParam } from '../lib/auctionServers';
+import { joinOnFirstSnapshot } from '../lib/roomSocket';
 import { isLocalRoom, loadLocalSoloRoom } from '../lib/localAuctionEngine';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { ALL_PLAYERS, getNextBidAmount, generatePlayerOrder, getPlayerByOrderIndex, getPlayerPoolForMode } from '../lib/auctionRules';
@@ -663,10 +664,7 @@ const AuctionRoom = () => {
 
    useEffect(() => {
       if (!serverReady || !id || !user?.uid) return;
-      const unsub = joinAuction(id, user.uid, server);
-
-      const autoJoin = async () => {
-         if (server === SERVER_LOCAL || isLocalRoom(id, server)) return;
+      return joinAuction(id, user.uid, server, joinOnFirstSnapshot(user.uid, async () => {
          try {
             await joinRoomDb(id, user.uid, { name: user.displayName || 'Manager' }, server);
          } catch (e) {
@@ -677,10 +675,7 @@ const AuctionRoom = () => {
                console.warn('[auction] Auto-join failed', e);
             }
          }
-      };
-      autoJoin();
-
-      return () => unsub();
+      }));
    }, [id, user?.uid, user?.displayName, joinAuction, joinRoomDb, server, serverReady]);
 
    useEffect(() => {

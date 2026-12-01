@@ -211,7 +211,7 @@ export const AuctionProvider = ({ children }) => {
 
   }, [clearConnectionAlert, updateLocalSoloState, user?.uid]);
 
-  const joinAuction = useCallback((id, uid, hint) => {
+  const joinAuction = useCallback((id, uid, hint, onSnapshot) => {
     if (!uid) return () => {};
     if (isLocalRoom(id, hint, Boolean(loadLocalSoloRoom(id)))) return joinLocalSoloAuction(id, uid);
     setLoading(true);
@@ -228,7 +228,7 @@ export const AuctionProvider = ({ children }) => {
         if (reason?.includes('Kicked')) setCurrentAuction(prev => ({ ...prev, id, bannedPlayers: [uid] }));
         else setCurrentAuction(null);
       } else reportConnectionTrouble();
-    });
+    }, onSnapshot);
     socket.current = connection;
     return () => {
       connection.close();

@@ -26,7 +26,15 @@ function apply(obj, path, index, op) {
   else next[key] = op[1];
   return next;
 }
-export function openRoom(id, onState, onClose) {
+export function joinOnFirstSnapshot(uid, join) {
+  let checked = false;
+  return room => {
+    if (checked) return;
+    checked = true;
+    if (!room.players.some(player => player.id === uid) && !room.bannedPlayers.includes(uid)) join();
+  };
+}
+export function openRoom(id, onState, onClose, onSnapshot) {
   const url = roomUrl(id, true);
   let ws, timer, room, closed = false, tries = 0, offset = 0;
   const pending = new Map();
@@ -57,6 +65,7 @@ export function openRoom(id, onState, onClose) {
           offset = msg.serverNow - (Date.now() + start) / 2;
           room = msg.room;
           onState(room);
+          onSnapshot?.(room);
         } else if (room && msg.ops) {
           for (const op of msg.ops) room = apply(room, op[0], 0, op);
           if (msg.message) room = { ...room, messages: [...room.messages, msg.message].slice(-50) };

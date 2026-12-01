@@ -5,7 +5,7 @@ import {
   AUCTION_SERVERS,
   getServerMeta,
 } from '../src/lib/auctionServers.js';
-import { roomUrl } from '../src/lib/roomSocket.js';
+import { joinOnFirstSnapshot, roomUrl } from '../src/lib/roomSocket.js';
 import { convertLobbyToSolo } from '../src/lib/lobbyConversion.js';
 import {
   createSoloBotLoop,
@@ -35,6 +35,21 @@ function setupTestStorage() {
 
 test('device-local room codes cannot open an online room connection', () => {
   assert.throws(() => roomUrl('SOLO-ABCDEF', true), /Invalid online room/);
+});
+
+test('first online snapshot joins only a missing visitor, once per subscription', () => {
+  for (const [players, bannedPlayers, expected] of [
+    [[{id:'visitor', team:'MI'}], [], 0],
+    [[{id:'visitor', team:''}], [], 0],
+    [[], ['visitor'], 0],
+    [[{id:'another'}], [], 1],
+  ]) {
+    let requests = 0;
+    const check = joinOnFirstSnapshot('visitor', () => requests++);
+    check({players, bannedPlayers});
+    check({players:[], bannedPlayers:[]});
+    assert.equal(requests, expected);
+  }
 });
 
 test('ServerSwitcher correctly excludes any server with isLocal: true', () => {
