@@ -148,8 +148,12 @@ test('squad and overseas ceilings apply to authoritative stored teams',async () 
 test('a bot alarm survives chat and is rearmed on a cold join and early delivery', async t => {
   t.mock.timers.enable({apis:['Date'], now:10000});
   const f = await lobby(true);
+  assert.equal(f.read().botAt, null);
+  const third = f.socket('third');
+  await f.http('third', {type:'join', team:'RR'});
   await f.room.alarm();
   const botAt = f.read().botAt;
+  assert.ok(botAt >= Date.now() + 20000 && botAt <= Date.now() + 30000);
   const alarm = t.mock.method(f.ctx.storage, 'setAlarm');
   await f.send(f.host, {type:'chat', kind:'text', text:'hello'});
   assert.equal(alarm.mock.callCount(), 0);
@@ -164,6 +168,11 @@ test('a bot alarm survives chat and is rearmed on a cold join and early delivery
   assert.equal(f.read().players.filter(p => p.isBot).length, 1);
   assert.ok(f.ctx.deadline > botAt);
   assert.equal(f.ctx.deadline, f.read().botAt);
+  await f.room.webSocketClose(third);
+  assert.equal(f.read().botAt, null);
+  t.mock.timers.tick(30001);
+  await f.room.alarm();
+  assert.equal(f.read().players.filter(p => p.isBot).length, 1);
 });
 
 test('failed scheduling and a superseded write cannot suppress the next required alarm', async t => {
@@ -223,10 +232,12 @@ test('bot drip, bids and alarm retries leave D1 history and directory counts sta
   assert.equal(priv.read().players.some(p => p.isBot), false);
 
   const f = await lobby(true);
+  f.socket('third');
+  await f.http('third', {type:'join', team:'RR'});
   await f.room.alarm();
   const rowsWritten = () => f.directory.prepare('SELECT total_changes() AS n').get().n;
   const baseline = rowsWritten();
-  t.mock.timers.tick(10001);
+  t.mock.timers.tick(30001);
   await f.room.alarm();
   assert.ok(f.read().players.some(p=>p.isBot));
   assert.equal(rowsWritten(),baseline);
@@ -242,7 +253,7 @@ test('bot drip, bids and alarm retries leave D1 history and directory counts sta
   const ended = rowsWritten();
   await f.room.alarm();
   assert.equal(rowsWritten(),ended);
-  assert.deepEqual(f.directory.prepare('SELECT user_id FROM teams ORDER BY user_id').all().map(r=>r.user_id),['guest','host']);
+  assert.deepEqual(f.directory.prepare('SELECT user_id FROM teams ORDER BY user_id').all().map(r=>r.user_id),['guest','host','third']);
 });
 test('staged legacy room retains its code, roster, purse and paused lot after restore', async () => {
   const f = await lobby();

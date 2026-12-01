@@ -17,6 +17,7 @@ function requireRule(ok, message) {
   if (!ok) throw new Error(message);
 }
 const humans = r => r.players.filter(p => !p.isBot);
+const canAutoFill = r => r.isPublic && humans(r).filter(p => p.isOnline).length >= 3;
 const teams = r => getTeamsForMode(r.auctionType);
 const free = r => teams(r).filter(t => !r.players.some(p => p.team === t.id));
 const lotPlayer = r => getPlayerByOrderIndex(r.playerOrder[r.currentIndex], r.auctionType);
@@ -66,8 +67,8 @@ export function createRoom(id, uid, a, now) {
 export function scheduleBot(r, now) {
   const live = r.currentAuction;
   r.botAt = null;
-  if (r.status === 'waiting' && r.isPublic && humans(r).some(p => p.isOnline) && free(r).length) {
-    r.botAt = now + 5000 + Math.floor(Math.random() * 5001);
+  if (r.status === 'waiting' && canAutoFill(r) && free(r).length) {
+    r.botAt = now + 20000 + Math.floor(Math.random() * 10001);
   } else if (r.status === 'active' && live.status === 'bidding' && r.players.some(p => p.isBot)) {
     r.botAt = now + Math.floor(calculateBotDelay({ currentBid: live.currentBid, timerMs: r.settings.bidTimer * 1000, remainingMs: live.timerEndsAt - now }));
   }
@@ -133,9 +134,9 @@ export function alarmRoom(r, now) {
   if (!r.botAt || now < r.botAt) return;
   r.botAt = null;
   if (r.status === 'waiting') {
-    if (!r.isPublic) return;
+    if (!canAutoFill(r)) return;
     const choices = free(r).filter(t => !(r.cooldown[t.id] > now));
-    if (choices.length && humans(r).some(p => p.isOnline)) addBot(r, choices[Math.floor(Math.random() * choices.length)].id);
+    if (choices.length) addBot(r, choices[Math.floor(Math.random() * choices.length)].id);
     scheduleBot(r, now);
     return 'BOT_ADDED';
   }
