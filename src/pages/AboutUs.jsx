@@ -182,9 +182,9 @@ const AboutUs = () => {
                   <div className="w-8 h-8 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center mb-3">
                     <Radio size={16} />
                   </div>
-                  <h3 className="text-sm font-semibold text-white mb-1.5">Multi-Region Redundancy</h3>
+                  <h3 className="text-sm font-semibold text-white mb-1.5">Live Auction Rooms</h3>
                   <p className="text-xs text-gray-400 leading-relaxed">
-                    State synchronization distributes bids across secondary Firebase instances and Supabase with automatic failover routing to maintain zero downtime.
+                    Each online auction has its own Cloudflare Durable Object that records bids and sends live updates to everyone in the room.
                   </p>
                 </div>
 

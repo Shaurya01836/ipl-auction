@@ -46,7 +46,7 @@ const WORKFLOW_STATUSES = [
 const FEEDBACKS_PER_PAGE = 8;
 const AUCTIONS_PER_PAGE = 8;
 
-// ─── Admin Dashboard Cache (5-minute TTL to reduce Firestore & Supabase load) ───
+// ─── Admin Dashboard Cache (5-minute TTL to reduce Firestore and directory API load) ───
 const ADMIN_CACHE_KEY = 'crickauction_admin_cache';
 const ADMIN_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
@@ -60,7 +60,15 @@ const getCachedAdminData = () => {
       sessionStorage.removeItem(ADMIN_CACHE_KEY);
       return null;
     }
-    return parsed;
+    // Accept directory fields written by the previous dashboard until the cache expires.
+    const { supabaseAuctions, supabaseTotalAuctionsCount, supabaseActiveCount, supabaseCompletedCount, ...data } = parsed;
+    return {
+      ...data,
+      directoryAuctions: data.directoryAuctions ?? supabaseAuctions,
+      directoryTotalAuctionsCount: data.directoryTotalAuctionsCount ?? supabaseTotalAuctionsCount,
+      directoryActiveCount: data.directoryActiveCount ?? supabaseActiveCount,
+      directoryCompletedCount: data.directoryCompletedCount ?? supabaseCompletedCount,
+    };
   } catch {
     return null;
   }
@@ -190,11 +198,11 @@ const AdminPanel = () => {
   const [feedbacks, setFeedbacks] = useState([]);
   const [firestoreAuctionsCount, setFirestoreAuctionsCount] = useState(0);
 
-  // Supabase Data
-  const [supabaseAuctions, setSupabaseAuctions] = useState([]);
-  const [supabaseTotalAuctionsCount, setSupabaseTotalAuctionsCount] = useState(0);
-  const [supabaseActiveCount, setSupabaseActiveCount] = useState(0);
-  const [supabaseCompletedCount, setSupabaseCompletedCount] = useState(0);
+  // Directory Data
+  const [directoryAuctions, setDirectoryAuctions] = useState([]);
+  const [directoryTotalAuctionsCount, setDirectoryTotalAuctionsCount] = useState(0);
+  const [directoryActiveCount, setDirectoryActiveCount] = useState(0);
+  const [directoryCompletedCount, setDirectoryCompletedCount] = useState(0);
 
   // Filters & Tabs
   const { tab } = useParams();
@@ -251,10 +259,10 @@ const AdminPanel = () => {
       if (cached) {
         setFeedbacks(cached.feedbacks || []);
         setFirestoreAuctionsCount(cached.firestoreAuctionsCount || 0);
-        setSupabaseAuctions(cached.supabaseAuctions || []);
-        setSupabaseTotalAuctionsCount(cached.supabaseTotalAuctionsCount || 0);
-        setSupabaseActiveCount(cached.supabaseActiveCount || 0);
-        setSupabaseCompletedCount(cached.supabaseCompletedCount || 0);
+        setDirectoryAuctions(cached.directoryAuctions || []);
+        setDirectoryTotalAuctionsCount(cached.directoryTotalAuctionsCount || 0);
+        setDirectoryActiveCount(cached.directoryActiveCount || 0);
+        setDirectoryCompletedCount(cached.directoryCompletedCount || 0);
         setLastUpdated(new Date(cached.timestamp));
         setIsFromCache(true);
         setLoading(false);
@@ -355,15 +363,15 @@ const AdminPanel = () => {
         }
       })();
 
-      const [fsRes, sbRes] = await Promise.all([firestorePromises, directoryPromises]);
+      const [fsRes, directoryResult] = await Promise.all([firestorePromises, directoryPromises]);
 
       setFeedbacks(fsRes.fbList);
       setFirestoreAuctionsCount(fsRes.fsCount);
 
-      setSupabaseAuctions(sbRes.auctions);
-      setSupabaseTotalAuctionsCount(sbRes.totalCount);
-      setSupabaseActiveCount(sbRes.activeCount);
-      setSupabaseCompletedCount(sbRes.completedCount);
+      setDirectoryAuctions(directoryResult.auctions);
+      setDirectoryTotalAuctionsCount(directoryResult.totalCount);
+      setDirectoryActiveCount(directoryResult.activeCount);
+      setDirectoryCompletedCount(directoryResult.completedCount);
 
       const now = new Date();
       setLastUpdated(now);
@@ -372,10 +380,10 @@ const AdminPanel = () => {
       setCachedAdminData({
         feedbacks: fsRes.fbList,
         firestoreAuctionsCount: fsRes.fsCount,
-        supabaseAuctions: sbRes.auctions,
-        supabaseTotalAuctionsCount: sbRes.totalCount,
-        supabaseActiveCount: sbRes.activeCount,
-        supabaseCompletedCount: sbRes.completedCount,
+        directoryAuctions: directoryResult.auctions,
+        directoryTotalAuctionsCount: directoryResult.totalCount,
+        directoryActiveCount: directoryResult.activeCount,
+        directoryCompletedCount: directoryResult.completedCount,
         timestamp: now.getTime(),
       });
     } catch (err) {
@@ -439,11 +447,11 @@ const AdminPanel = () => {
       starCounts,
       categoryCounts,
       totalFirestoreAuctions: firestoreAuctionsCount,
-      totalSupabaseAuctions: supabaseTotalAuctionsCount || supabaseAuctions.length,
-      activeSbAuctions: supabaseActiveCount,
-      completedSbAuctions: supabaseCompletedCount,
+      totalDirectoryAuctions: directoryTotalAuctionsCount || directoryAuctions.length,
+      activeDirectoryAuctions: directoryActiveCount,
+      completedDirectoryAuctions: directoryCompletedCount,
     };
-  }, [feedbacks, firestoreAuctionsCount, supabaseAuctions.length, supabaseTotalAuctionsCount, supabaseActiveCount, supabaseCompletedCount]);
+  }, [feedbacks, firestoreAuctionsCount, directoryAuctions.length, directoryTotalAuctionsCount, directoryActiveCount, directoryCompletedCount]);
 
   // Filtered Feedbacks
   const filteredFeedbacks = useMemo(() => {
@@ -483,9 +491,9 @@ const AdminPanel = () => {
     }
   }, [totalFeedbackPages, feedbackPage]);
 
-  // Filtered Supabase Auctions
+  // Filtered Directory Auctions
   const filteredAuctions = useMemo(() => {
-    return supabaseAuctions.filter((a) => {
+    return directoryAuctions.filter((a) => {
       const matchesSearch =
         !auctionSearch.trim() ||
         (a.title && a.title.toLowerCase().includes(auctionSearch.toLowerCase())) ||
@@ -497,7 +505,7 @@ const AdminPanel = () => {
 
       return matchesSearch && matchesStatus;
     });
-  }, [supabaseAuctions, auctionSearch, auctionStatusFilter]);
+  }, [directoryAuctions, auctionSearch, auctionStatusFilter]);
 
   // Paginated Auctions
   const totalAuctionPages = Math.max(1, Math.ceil(filteredAuctions.length / AUCTIONS_PER_PAGE));
@@ -580,14 +588,14 @@ const AdminPanel = () => {
         console.warn('[admin] Failed to delete Firestore auction mirror', e);
       }
 
-      setSupabaseAuctions((prev) => {
+      setDirectoryAuctions((prev) => {
         const next = prev.filter((item) => item.id !== id);
         const cached = getCachedAdminData();
         if (cached) {
           setCachedAdminData({
             ...cached,
-            supabaseAuctions: next,
-            supabaseTotalAuctionsCount: Math.max(0, (cached.supabaseTotalAuctionsCount || 1) - 1),
+            directoryAuctions: next,
+            directoryTotalAuctionsCount: Math.max(0, (cached.directoryTotalAuctionsCount || 1) - 1),
           });
         }
         return next;
@@ -812,10 +820,10 @@ const AdminPanel = () => {
               Directory Auctions
             </span>
             <div className="font-pixel text-2xl sm:text-3xl text-white tracking-tight">
-              {loading ? <span className="animate-pulse text-gray-600">---</span> : stats.totalSupabaseAuctions}
+              {loading ? <span className="animate-pulse text-gray-600">---</span> : stats.totalDirectoryAuctions}
             </div>
             <p className="text-[10px] sm:text-xs font-normal text-slate-400 mt-2">
-              {stats.activeSbAuctions} Active · {stats.completedSbAuctions} Done
+              {stats.activeDirectoryAuctions} Active · {stats.completedDirectoryAuctions} Done
             </p>
           </div>
 
@@ -923,7 +931,7 @@ const AdminPanel = () => {
           />
         )}
 
-        {/* Tab 3: Supabase Auctions Directory */}
+        {/* Tab 3: Auction Directory */}
         {activeTab === 'auctions' && (
           <AuctionsTab
             filteredAuctions={filteredAuctions}

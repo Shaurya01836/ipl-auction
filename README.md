@@ -1,7 +1,7 @@
 <div align="center">
 
   # Crick Auction
-  ### *The ultimate real-time SaaS auction, live multiplayer bidding, and AI squad evaluation engine.*
+  ### *The ultimate real-time Cricket auction, live multiplayer bidding, and AI squad evaluation engine.*
 
   [![React](https://img.shields.io/badge/React-19.2-20232A?style=flat-square&logo=react&logoColor=61DAFB)](https://reactjs.org/)
   [![Vite](https://img.shields.io/badge/Vite-6.0-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vitejs.dev/)
@@ -21,7 +21,7 @@
 </div>
 
 <p align="center">
-  <img src="./readme-assets/auction_room.png" alt="Live Bidding Dashboard" width="100%">
+  <img src="./public/og-image.png" alt="CrickAuction banner" width="100%">
 </p>
 
 ## A Platform for Competitive Cricket Auctions
