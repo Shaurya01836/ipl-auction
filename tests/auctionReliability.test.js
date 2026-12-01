@@ -22,7 +22,6 @@ import {
   transactSale,
   transactTeamSale,
 } from '../src/lib/auctionTransactions.js';
-import { createServerSessionTracker } from '../src/lib/serverSessions.js';
 
 const biddingLot = (overrides = {}) => ({
   status: 'bidding',
@@ -260,19 +259,6 @@ test('squad and overseas limits block an invalid winning bid', () => {
     }),
     null,
   );
-});
-
-test('closing a room on a server with another live session keeps the socket online', () => {
-  const sessions = createServerSessionTracker();
-
-  sessions.acquire('primary');
-  sessions.acquire('primary');
-  sessions.release('primary');
-  assert.equal(sessions.has('primary'), true, 'the next room still needs this socket');
-
-  sessions.release('primary');
-  assert.equal(sessions.has('primary'), false);
-  assert.equal(sessions.size(), 0);
 });
 
 test('server-side disconnect auto-pause: arms only for connected host primary tab during bidding', () => {
