@@ -288,22 +288,34 @@ test('INIT_AUCTION: first bid is exactly the base price (lot opens at 0)', () =>
   assert.equal(state.currentAuction.currentBid, player.basePrice);
 });
 
-test('INIT_AUCTION: player order follows the shared set order, marquee first', () => {
+for (const auctionType of ['mega', 'sprint5', 'sprint11']) {
+test(`INIT_AUCTION: ${auctionType} opens with 81+ then role groups in descending rating bands`, () => {
   const state = localAuctionReducer(null, {
     type: 'INIT_AUCTION',
     roomId: 'SOLO-SETS',
     humanUser: { uid: 'human_1', displayName: 'Captain', team: 'MI' },
-    auctionType: 'mega',
+    auctionType,
     seed: 9,
   });
 
-  const setOrder = state.playerOrder.map((i) => IPL_PLAYERS[i].set);
-  const contiguousSets = setOrder.filter((s, i) => i === 0 || setOrder[i - 1] !== s);
-  const expectedSets = [...new Set(IPL_PLAYERS.filter((p) => p.set !== 'Legends').map((p) => p.set))];
-
-  assert.deepEqual(contiguousSets, expectedSets);
-  assert.equal(setOrder[0], 'Marquee Set 1');
+  const pool = IPL_PLAYERS.filter(p => p.set !== 'Legends');
+  const draw = state.playerOrder.map(i => IPL_PLAYERS[i]);
+  let offset = 0;
+  function checkGroup(players) {
+    assert.deepEqual(new Set(draw.slice(offset, offset + players.length)), new Set(players));
+    offset += players.length;
+  }
+  checkGroup(pool.filter(p => p.rating >= 81));
+  for (const [min, max] of [[75, 80], [70, 74], [65, 69]]) {
+    const band = pool.filter(p => p.rating >= min && p.rating <= max);
+    for (const roles of [['Batter', 'Batsman', 'Wicket-Keeper'], ['Bowler'], ['All-Rounder']]) {
+      checkGroup(band.filter(p => roles.includes(p.role)));
+    }
+  }
+  checkGroup(pool.filter(p => p.rating < 65));
+  assert.equal(offset, draw.length);
 });
+}
 
 // ─── Test 5: Persistence with Schema Versioning & Safe Recovery ───
 test('saveLocalSoloRoom & loadLocalSoloRoom: version check, corrupt recovery, and round-trip', () => {

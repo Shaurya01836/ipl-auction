@@ -103,6 +103,49 @@ function TierCrestSvg({ tierName = 'Rookie', className = 'w-12 h-12' }) {
   );
 }
 
+function DisplayNameEditor({ user }) {
+  const { changeDisplayName } = useAuth();
+  const [draft, setDraft] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState('');
+
+  async function save(event) {
+    event.preventDefault();
+    setSaving(true);
+    setMessage('');
+    try {
+      await changeDisplayName(draft);
+      setDraft(null);
+      setMessage('Display name saved.');
+    } catch (error) {
+      setMessage(error.code ? 'Could not save your name. Please try again.' : error.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="text-xs text-slate-300">
+      {draft === null ? (
+        <button type="button" className="underline hover:text-white" onClick={() => { setDraft(user.displayName || ''); setMessage(''); }}>
+          Edit display name
+        </button>
+      ) : (
+        <form onSubmit={save} className="space-y-2 rounded-xl border border-white/10 bg-[#0c0d10] p-3">
+          <label htmlFor="profile-name" className="block font-pixel text-xs">Display name</label>
+          <input id="profile-name" className="w-full rounded border border-white/10 bg-black/40 px-2 py-1.5 text-white" value={draft} onChange={e => setDraft(e.target.value)} disabled={saving} required aria-describedby="profile-name-help" autoFocus />
+          <p id="profile-name-help">Use 2–24 characters. Your name applies to future lobbies and auctions. You can edit it once every 7 days on this browser.</p>
+          <div className="flex gap-3">
+            <button type="submit" disabled={saving} className="rounded bg-white px-3 py-1 text-black disabled:opacity-50">{saving ? 'Saving…' : 'Save'}</button>
+            <button type="button" disabled={saving} onClick={() => { setDraft(null); setMessage(''); }}>Cancel</button>
+          </div>
+        </form>
+      )}
+      <span role="status" className="block">{message}</span>
+    </div>
+  );
+}
+
 export default function Profile() {
   useDocumentTitle('Manager Profile & League Stats | CrickAuction');
   const { user } = useAuth();
@@ -230,6 +273,7 @@ export default function Profile() {
                 <h1 className="font-pixel text-[clamp(1.15rem,3.1vw,1.95rem)] uppercase tracking-tight text-white truncate drop-shadow-[0_2px_12px_rgba(255,255,255,0.08)]">
                   {user?.displayName || 'Local Manager'}
                 </h1>
+                {user?.providerData?.some(p => p.providerId === 'google.com') && <DisplayNameEditor key={user.uid} user={user} />}
 
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono text-slate-400">
                   <span>{stats.rankedCount} ranked auctions</span>

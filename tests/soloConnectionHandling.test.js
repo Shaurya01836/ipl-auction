@@ -7,6 +7,7 @@ import {
 } from '../src/lib/auctionServers.js';
 import { joinOnFirstSnapshot, roomUrl } from '../src/lib/roomSocket.js';
 import { convertLobbyToSolo } from '../src/lib/lobbyConversion.js';
+import { command, createRoom } from '../cloudflare/room.js';
 import {
   createSoloBotLoop,
   createSoloStateManager,
@@ -64,6 +65,26 @@ test('ServerSwitcher correctly excludes any server with isLocal: true', () => {
   assert.equal(visible.length, AUCTION_SERVERS.length);
   assert.ok(!visible.some((s) => s.id === SERVER_LOCAL));
   assert.ok(!visible.some((s) => s.isLocal));
+});
+
+test('Mini conversion preserves both sides of an accepted cloud trade', async (t) => {
+  setupTestStorage();
+  const room = createRoom('ABC123', 'host', {team:'MI', auctionType:'mini'}, 1000);
+  command(room, 'host', {type:'addBot', team:'CSK'}, 2000);
+  t.mock.method(Math, 'random', () => 0.5);
+  command(room, 'host', {type:'trade', toTeamId:'CSK', offerPlayerIds:['p_101'], requestPlayerIds:['p_130']}, 3000);
+  assert.equal(room.tradeOffers[0].status, 'accepted');
+  assert.throws(() => command(room, 'host', {type:'convert'}, 4000), /Trade results changed/);
+  const {soloRoomId} = await convertLobbyToSolo({
+    roomId:room.id, user:{uid:'host'}, currentUserPlayer:room.players[0], currentAuction:room,
+    closeLobby:() => command(room, 'host', {type:'convert', acceptedTrades:1}, 4000),
+  });
+  const saved = loadLocalSoloRoom(soloRoomId);
+  for (const team of room.roomTeams) {
+    const local = saved.roomTeams.find(t => t.teamId === team.teamId);
+    assert.deepEqual(local.squad, team.squad);
+    assert.equal(local.budgetRemaining, team.budgetRemaining);
+  }
 });
 
 test('lobby conversion saves before claiming the lobby and navigates only on success', async () => {

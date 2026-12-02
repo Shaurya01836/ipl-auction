@@ -28,6 +28,19 @@ export const shuffleArray = (array) => {
   return a;
 };
 
+const modernBands = [[75, 80], [70, 74], [65, 69], [60, 64], [56, 59]];
+const modernRoles = ['Batters & wicket-keepers', 'Bowlers', 'All-rounders'];
+export const modernSetNames = ['Marquee', ...[...modernBands, [0, 55]].flatMap((_, idx) =>
+  modernRoles.map(role => `Set ${idx + 1} · ${role}`))];
+
+export function modernSetIndex(player) {
+  if (player.rating >= 81) return 0;
+  const band = modernBands.findIndex(([min]) => player.rating >= min);
+  const bandIdx = band < 0 ? modernBands.length : band;
+  const role = player.role === 'Bowler' ? 1 : player.role === 'All-Rounder' ? 2 : 0;
+  return 1 + bandIdx * modernRoles.length + role;
+}
+
 export function generatePlayerOrder(auctionType = 'mega', options = {}) {
   if (auctionType === 'hundred') {
     const marquee = [];
@@ -48,19 +61,11 @@ export function generatePlayerOrder(auctionType = 'mega', options = {}) {
     return shuffleArray(poolIndices).sort((a, b) => ratingBand(b) - ratingBand(a));
   }
 
-  // All other modes (mega, sprint11, sprint5) use all modern players grouped by set (Marquee first)
-  const modernPool = [];
-  IPL_PLAYERS.forEach((p, i) => {
-    if (p.set !== 'Legends') modernPool.push(i);
+  const sets = modernSetNames.map(() => []);
+  IPL_PLAYERS.forEach((player, index) => {
+    if (player.set !== 'Legends') sets[modernSetIndex(player)].push(index);
   });
-
-  const modernSets = [...new Set(modernPool.map((i) => IPL_PLAYERS[i].set))];
-  const order = [];
-  modernSets.forEach((setName) => {
-    const idxs = modernPool.filter((i) => IPL_PLAYERS[i].set === setName);
-    order.push(...shuffleArray(idxs));
-  });
-  return order;
+  return sets.flatMap(shuffleArray);
 }
 
 /**

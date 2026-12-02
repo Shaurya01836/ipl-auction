@@ -560,7 +560,7 @@ export const IPL_PLAYERS = [
       "runs": 3526,
       "sr": 130.64
     },
-    "rating": 86,
+    "rating": 83,
     "team": "RR",
     "retentionPrice": 14,
     "isRetained": true,
@@ -648,7 +648,7 @@ export const IPL_PLAYERS = [
       "sr": 135.64,
       "hs": "108*"
     },
-    "rating": 86,
+    "rating": 83,
     "team": "CSK",
     "retentionPrice": 18,
     "isRetained": true,
@@ -670,7 +670,7 @@ export const IPL_PLAYERS = [
       "sr": 141.13,
       "hs": "119*"
     },
-    "rating": 86,
+    "rating": 85,
     "team": "CSK",
     "retentionPrice": 18,
     "isRetained": true,
@@ -736,7 +736,7 @@ export const IPL_PLAYERS = [
       "sr": 142.09,
       "hs": "129*"
     },
-    "rating": 88,
+    "rating": 85,
     "team": "GT",
     "retentionPrice": 16.5,
     "isRetained": true,
@@ -758,7 +758,7 @@ export const IPL_PLAYERS = [
       "runs": 1820,
       "sr": 165.3
     },
-    "rating": 92,
+    "rating": 94,
     "team": "KKR",
     "retentionPrice": 12,
     "isRetained": true,
@@ -883,7 +883,7 @@ export const IPL_PLAYERS = [
       "sr": 152.8,
       "hs": "124*"
     },
-    "rating": 86,
+    "rating": 85,
     "team": "RR",
     "retentionPrice": 18,
     "isRetained": true,

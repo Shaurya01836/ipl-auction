@@ -45,7 +45,7 @@ import { SERVER_LOCAL, withServerParam } from '../lib/auctionServers';
 import { joinOnFirstSnapshot } from '../lib/roomSocket';
 import { isLocalRoom, loadLocalSoloRoom } from '../lib/localAuctionEngine';
 import useDocumentTitle from '../hooks/useDocumentTitle';
-import { ALL_PLAYERS, getNextBidAmount, generatePlayerOrder, getPlayerByOrderIndex, getPlayerPoolForMode } from '../lib/auctionRules';
+import { ALL_PLAYERS, getNextBidAmount, generatePlayerOrder, getPlayerByOrderIndex, getPlayerPoolForMode, modernSetIndex, modernSetNames } from '../lib/auctionRules';
 import {
    computeTeamSpent,
    countOverseas,
@@ -644,23 +644,40 @@ const AuctionRoom = () => {
          }
       });
 
-      return { upcoming, sold, unsold };
+      const grouped = ['mega', 'sprint5', 'sprint11'].includes(roomMode);
+      // Rooms created before rating-based sets retain their original draw.
+      const setIndices = grouped ? playerOrder.filter(i => modePool[i]).map(i => modernSetIndex(modePool[i])) : [];
+      const legacy = setIndices.some((set, i) => i > 0 && set < setIndices[i - 1]);
+      const poolSet = p => grouped ? (legacy ? p.set : modernSetNames[modernSetIndex(p)]) : '';
+      return { upcoming, sold, unsold, poolSet };
    }, [currentAuction?.playerOrder, currentAuction?.auctionType, currentAuction?.type, displayAuctionState?.playerId, roomTeams]);
 
-   const filteredPlayers = useMemo(() => {
+   const playerSections = useMemo(() => {
       let players = [];
-      if (activeOverlayTab === 'pool') players = [...playerCategories.upcoming].sort((a, b) => a.name.localeCompare(b.name));
+      if (activeOverlayTab === 'pool') {
+         players = playerCategories.upcoming;
+      }
       else if (activeOverlayTab === 'sold') players = playerCategories.sold;
       else if (activeOverlayTab === 'unsold') players = playerCategories.unsold;
       else if (activeOverlayTab === 'leaderboard') {
          players = [...playerCategories.sold].sort((a, b) => b.bid - a.bid);
       }
 
-      return players.filter(p =>
+      const matches = players.filter(p =>
          p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
          p.role.toLowerCase().includes(searchQuery.toLowerCase()) ||
-         (!isMini && (p.set || '').toLowerCase().includes(searchQuery.toLowerCase()))
+         (!isMini && (activeOverlayTab === 'pool' ? playerCategories.poolSet(p) || p.set || '' : p.set || '').toLowerCase().includes(searchQuery.toLowerCase()))
       );
+      const groups = new Map();
+      for (const player of matches) {
+         const label = activeOverlayTab === 'pool' ? playerCategories.poolSet(player) : '';
+         if (!groups.has(label)) groups.set(label, []);
+         groups.get(label).push(player);
+      }
+      if (activeOverlayTab === 'pool') {
+         for (const group of groups.values()) group.sort((a, b) => a.name.localeCompare(b.name, 'en') || a.id.localeCompare(b.id));
+      }
+      return [...groups.entries()];
    }, [activeOverlayTab, isMini, playerCategories, searchQuery]);
 
    useEffect(() => {
@@ -2117,13 +2134,13 @@ const AuctionRoom = () => {
                            </button>
                         ))}
                      </div>
-                     {activeOverlayTab === 'pool' && filteredPlayers.length > 0 && (
+                     {activeOverlayTab === 'pool' && playerSections.length > 0 && (
                         <p className="text-[11px] font-bold uppercase tracking-wider text-amber-300/90 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3.5 py-2 shrink-0">
-                           Sorted A–Z — this shows remaining players in the pool, not the auction draw order.
+                           {playerSections[0][0] ? 'Auction sets in order · Players A–Z within each set' : 'Remaining players · A–Z'}
                         </p>
                      )}
                      <div className="flex-1 overflow-y-auto custom-scrollbar pr-1 sm:pr-2 pb-12">
-                        {filteredPlayers.length === 0 ? (
+                        {playerSections.length === 0 ? (
                            <div className="flex flex-col items-center justify-center py-20 text-center border border-dashed border-white/10 rounded-3xl bg-white/[0.02]">
                               <div className="w-16 h-16 bg-white/5 border border-white/10 rounded-2xl flex items-center justify-center text-gray-400 mb-4 shadow-xl">
                                  <Users size={32} className="opacity-50" />
@@ -2139,8 +2156,15 @@ const AuctionRoom = () => {
                               </p>
                            </div>
                         ) : (
-                           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-2.5 sm:gap-3 md:gap-4">
-                              {filteredPlayers.map(p => (
+                           <div className="space-y-5">
+                              {playerSections.map(([label, players]) => (
+                              <section key={label} aria-label={label || activeOverlayTab} className={label ? 'rounded-2xl border border-white/10 bg-[#0c0d10] p-3 sm:p-4' : undefined}>
+                                 {label && <header className="mb-3 flex items-baseline justify-between gap-3 border-b border-white/10 pb-2">
+                                    <h4 className="text-sm font-bold text-white">{label}</h4>
+                                    <span className="shrink-0 text-xs text-slate-400">{players.length} {players.length === 1 ? 'player' : 'players'}</span>
+                                 </header>}
+                                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-2.5 sm:gap-3 md:gap-4">
+                                 {players.map(p => (
                                  <div key={p.id} className="bg-white/5 border border-white/5 p-2.5 sm:p-3 rounded-2xl hover:bg-white/10 transition-all group flex flex-col justify-between">
                                     <div>
                                        <div className="w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 bg-white/10 rounded-xl sm:rounded-2xl overflow-hidden mb-2 sm:mb-3 border border-white/10 group-hover:scale-105 transition-transform mx-auto">
@@ -2159,6 +2183,9 @@ const AuctionRoom = () => {
                                        </span>
                                     </div>
                                  </div>
+                                 ))}
+                                 </div>
+                              </section>
                               ))}
                            </div>
                         )}

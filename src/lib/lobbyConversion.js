@@ -15,6 +15,8 @@ export async function convertLobbyToSolo({
 
   // 1. Build local solo state with fresh SOLO-<hex> room ID
   const soloRoomId = generateSoloRoomCode();
+  const preAuctionTeams = currentAuction?.auctionType === 'mini'
+    ? [...Object.values(currentAuction.vacantTeams || {}), ...(currentAuction.roomTeams || [])] : [];
   const localState = localAuctionReducer(null, {
     type: 'INIT_AUCTION',
     roomId: soloRoomId,
@@ -24,6 +26,7 @@ export async function convertLobbyToSolo({
       team: currentUserPlayer?.team,
     },
     auctionType: currentAuction?.auctionType || 'mega',
+    preAuctionTeams,
     settings: currentAuction?.settings || {},
   });
 
@@ -32,7 +35,11 @@ export async function convertLobbyToSolo({
 
   // 3. Read back and verify
   const verified = loadLocalSoloRoom(soloRoomId);
-  if (!verified || verified.id !== soloRoomId) {
+  if (!verified || verified.id !== soloRoomId || preAuctionTeams.some(team => {
+    const saved = verified.roomTeams.find(t => t.teamId === team.teamId);
+    return !saved || saved.budgetRemaining !== team.budgetRemaining || saved.spent !== team.spent ||
+      JSON.stringify(saved.squad) !== JSON.stringify(team.squad);
+  })) {
     throw new Error('Verification of local solo save failed');
   }
 

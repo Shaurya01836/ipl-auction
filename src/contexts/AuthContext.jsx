@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 
 import { auth } from '../lib/firebase';
+import { validateDisplayName } from '../lib/displayName';
 import {
   onAuthStateChanged,
   signInWithPopup,
@@ -31,6 +32,8 @@ export const useAuth = () => {
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [, refreshProfile] = React.useReducer(n => n + 1, 0);
+  const renaming = React.useRef(false);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
@@ -55,11 +58,33 @@ export const AuthProvider = ({ children }) => {
 
   const logout = () => signOut(auth);
 
+  const changeDisplayName = async (input) => {
+    const account = auth.currentUser;
+    if (!account || account.uid !== user?.uid || !account.providerData.some(p => p.providerId === 'google.com')) {
+      throw new Error('Sign in with Google to edit your name.');
+    }
+    if (renaming.current) throw new Error('A name change is already in progress.');
+    const key = 'displayNameUpdatedAt:' + account.uid;
+    let lastUpdatedAt;
+    try { lastUpdatedAt = localStorage.getItem(key); } catch { /* Browser storage may be disabled. */ }
+    const name = validateDisplayName(input, account.displayName, lastUpdatedAt);
+    if (name === account.displayName) return;
+    renaming.current = true;
+    try {
+      await updateProfile(account, { displayName: name });
+      try { localStorage.setItem(key, String(Date.now())); } catch { /* The Firebase change already succeeded. */ }
+      refreshProfile();
+    } finally {
+      renaming.current = false;
+    }
+  };
+
   const value = {
     user,
     loading,
     loginWithGoogle,
     loginAsGuest,
+    changeDisplayName,
     logout
   };
 
