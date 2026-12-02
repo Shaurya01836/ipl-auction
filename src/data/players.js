@@ -5042,7 +5042,6 @@ export const IPL_PLAYERS = [
     "country": "IND",
     "basePrice": 0.3,
     "set": "Set 3",
-    "image": "https://upload.wikimedia.org/wikipedia/commons/4/48/Prithviraj_at_Aiyyaa_event.jpg",
     "stats": {
       "matches": 0,
       "wickets": 0,
@@ -7399,12 +7398,14 @@ export const IPL_PLAYERS = [
   },
   {
     "id": "p_1111",
-    "name": "Josh Little",
+    "name": "Joshua Little",
     "role": "Bowler",
     "type": "Overseas",
-    "country": "OS",
+    "country": "IRE",
     "basePrice": 1,
-    "set": "Legends",
+    "set": "Set 2",
+    "includeInLegends": true,
+    "excludeFromMini": true,
     "image": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2220%22%20fill%3D%22%230c0d10%22%2F%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%2242%22%20fill%3D%22%23151821%22%20stroke%3D%22rgba(255%2C255%2C255%2C0.12)%22%20stroke-width%3D%222%22%2F%3E%3Ctext%20x%3D%2250%22%20y%3D%2258%22%20font-family%3D%22-apple-system%2CBlinkMacSystemFont%2C'Segoe%20UI'%2CRoboto%2Csans-serif%22%20font-weight%3D%22900%22%20font-size%3D%2234%22%20fill%3D%22%23ffffff%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3EJL%3C%2Ftext%3E%3C%2Fsvg%3E",
     "stats": {
       "matches": 30,
@@ -8990,6 +8991,104 @@ export const IPL_PLAYERS = [
       "sr": 139.8,
       "wickets": 118,
       "econ": 7.42
+    }
+  },
+  {
+    "id": "p_1200",
+    "name": "Wiaan Mulder",
+    "role": "All-Rounder",
+    "type": "Overseas",
+    "country": "RSA",
+    "basePrice": 1,
+    "set": "Set 2",
+    "rating": 65,
+    "excludeFromMini": true,
+    "stats": {
+      "matches": 1
+    }
+  },
+  {
+    "id": "p_1201",
+    "name": "Adam Zampa",
+    "role": "Bowler",
+    "type": "Overseas",
+    "country": "AUS",
+    "basePrice": 2,
+    "set": "Set 2",
+    "rating": 70,
+    "excludeFromMini": true,
+    "stats": {
+      "matches": 22
+    }
+  },
+  {
+    "id": "p_1202",
+    "name": "Sediqullah Atal",
+    "role": "Batsman",
+    "type": "Overseas",
+    "country": "AFG",
+    "basePrice": 0.75,
+    "set": "Set 2",
+    "rating": 60,
+    "excludeFromMini": true,
+    "stats": {
+      "matches": 1
+    }
+  },
+  {
+    "id": "p_1203",
+    "name": "Gulbadin Naib",
+    "role": "All-Rounder",
+    "type": "Overseas",
+    "country": "AFG",
+    "basePrice": 1,
+    "set": "Set 2",
+    "rating": 60,
+    "excludeFromMini": true,
+    "stats": {
+      "matches": 2
+    }
+  },
+  {
+    "id": "p_1204",
+    "name": "Sikandar Raza",
+    "role": "All-Rounder",
+    "type": "Overseas",
+    "country": "ZIM",
+    "basePrice": 1.25,
+    "set": "Set 2",
+    "rating": 70,
+    "excludeFromMini": true,
+    "stats": {
+      "matches": 9
+    }
+  },
+  {
+    "id": "p_1205",
+    "name": "Shamar Joseph",
+    "role": "Bowler",
+    "type": "Overseas",
+    "country": "WI",
+    "basePrice": 0.75,
+    "set": "Set 2",
+    "rating": 62,
+    "excludeFromMini": true,
+    "stats": {
+      "matches": 1
+    }
+  },
+  {
+    "id": "p_1206",
+    "name": "Alzarri Joseph",
+    "role": "Bowler",
+    "type": "Overseas",
+    "country": "WI",
+    "basePrice": 2,
+    "set": "Set 2",
+    "rating": 62,
+    "excludeFromMini": true,
+    "stats": {
+      "matches": 22
     }
   }
 ];

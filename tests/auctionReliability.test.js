@@ -49,6 +49,18 @@ test('a delayed bid click cannot land on the next lot', () => {
   assert.equal(result, undefined, 'transaction must abort when the playerId changed');
 });
 
+test('requested overseas players appear once in each modern IPL draw', () => {
+  const names = ['Wiaan Mulder', 'Adam Zampa', 'Sediqullah Atal', 'Gulbadin Naib',
+    'Sikandar Raza', 'Joshua Little', 'Shamar Joseph', 'Alzarri Joseph'];
+  for (const mode of ['mega', 'sprint11', 'sprint5', 'mini']) {
+    const draw = generatePlayerOrder(mode).map(index => IPL_PLAYERS[index].name);
+    for (const name of names) {
+      assert.equal(draw.filter(entry => entry === name).length, mode === 'mini' ? 0 : 1, `${mode}: ${name}`);
+    }
+  }
+  assert.ok(generatePlayerOrder('legends').some(index => IPL_PLAYERS[index].id === 'p_1111'));
+});
+
 test('mega player order contains every modern player exactly once', () => {
   const modernPlayers = IPL_PLAYERS.filter((p) => p.set !== 'Legends');
   const order = generatePlayerOrder('mega');
@@ -58,13 +70,13 @@ test('mega player order contains every modern player exactly once', () => {
 
 test('legends draw contains every legend once and opens with a mixed-role 70+ band', (t) => {
   t.mock.method(Math, 'random', () => 0.999999);
-  const legendPlayers = IPL_PLAYERS.filter((p) => p.set === 'Legends');
+  const legendPlayers = IPL_PLAYERS.filter((p) => p.set === 'Legends' || p.includeInLegends);
   const indianLegends = legendPlayers.filter((p) => p.type === 'Indian');
   const order = generatePlayerOrder('legends');
   assert.equal(order.length, legendPlayers.length);
   assert.equal(new Set(order).size, legendPlayers.length);
   const draw = order.map(index => IPL_PLAYERS[index]);
-  assert.ok(draw.every(player => player.set === 'Legends'));
+  assert.ok(draw.every(player => legendPlayers.includes(player)));
   const opener = legendPlayers.filter(player => player.rating >= 70);
   assert.deepEqual(draw.slice(0, opener.length), opener);
   const bands = draw.map(player => Math.floor(Math.min(player.rating, 70) / 5));

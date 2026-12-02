@@ -1,3 +1,14 @@
+export function getActivityResultPlayer(message, players) {
+  if (['sold_card', 'sold', 'unsold'].includes(message.type) && message.metadata?.playerId) {
+    return players.find(player => player.id === message.metadata.playerId);
+  }
+  // Solo and multiplayer rooms both store unsold results as plain log text.
+  if ((message.type === 'log' || message.type === 'unsold') && message.text?.endsWith(' UNSOLD')) {
+    const name = message.text.slice(0, -' UNSOLD'.length);
+    return players.find(player => player.name === name);
+  }
+}
+
 /**
  * Small, dependency-free helpers shared by auction screens.
  *

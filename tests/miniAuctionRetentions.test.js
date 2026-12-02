@@ -275,7 +275,7 @@ test('localAuctionEngine: INIT_AUCTION in mini mode initializes authentic squads
 });
 
 test('player images: every player has a valid image (Wikipedia URL if available, initial SVG fallback otherwise)', () => {
-  assert.equal(IPL_PLAYERS.length, 461);
+  assert.equal(IPL_PLAYERS.length, 468);
   const bracewellIdx = IPL_PLAYERS.findIndex((p) => p.id === 'p_1199');
   assert.ok(bracewellIdx !== -1 && IPL_PLAYERS[bracewellIdx].name === 'Michael Bracewell');
   assert.equal(generatePlayerOrder('mini').includes(bracewellIdx), false, 'Michael Bracewell must be excluded from mini');

@@ -8,6 +8,7 @@ import {
   countOverseas,
   formatCrores,
   getPlayerAvatar,
+  getActivityResultPlayer,
   isOverseasPlayer,
   r2,
   resolveSquadPlayer,
@@ -21,6 +22,15 @@ const PLAYERS = [
   { id: 'os-1', name: 'Overseas One', country: 'AUS' },
   { id: 'os-2', name: 'Overseas Two', country: 'OS' },
 ];
+
+test('activity cards resolve structured sales and historical unsold logs from the room pool', () => {
+  const metadata = { playerId: 'os-1' };
+  assert.equal(getActivityResultPlayer({ type: 'sold_card', metadata }, PLAYERS), PLAYERS[1]);
+  assert.equal(getActivityResultPlayer({ type: 'unsold', metadata }, PLAYERS), PLAYERS[1]);
+  assert.equal(getActivityResultPlayer({ type: 'log', text: 'Indian One UNSOLD' }, PLAYERS), PLAYERS[0]);
+  assert.equal(getActivityResultPlayer({ type: 'log', text: 'Auction started' }, PLAYERS), undefined);
+  assert.equal(getActivityResultPlayer({ type: 'log', text: 'Unknown UNSOLD' }, PLAYERS), undefined);
+});
 
 test('toFiniteNumber preserves genuine zero and handles missing values', () => {
   assert.equal(toFiniteNumber(0), 0);

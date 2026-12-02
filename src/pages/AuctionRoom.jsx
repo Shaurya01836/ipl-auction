@@ -52,6 +52,7 @@ import {
    formatCrores,
    formatPurse,
    getPlayerAvatar,
+   getActivityResultPlayer,
    isOverseasPlayer,
    r2,
    toFiniteNumber,
@@ -1961,7 +1962,7 @@ const AuctionRoom = () => {
                                        return tb - ta;
                                     })
                                     .map((msg, index) => {
-                                    const isSold = (msg.type === 'sold_card' || msg.type === 'sold') && msg.metadata?.playerId;
+                                    const resultPlayer = getActivityResultPlayer(msg, getPlayerPoolForMode(roomMode));
 
                                     // Relative timestamp
                                     let timeAgo = '';
@@ -1978,7 +1979,7 @@ const AuctionRoom = () => {
                                        else timeAgo = `${Math.floor(diffSec / 3600)}h ago`;
                                     }
 
-                                    if (isSold) {
+                                    if (resultPlayer) {
                                        return (
                                           <motion.div
                                              key={`log-${msg.id || index}`}
@@ -1986,7 +1987,7 @@ const AuctionRoom = () => {
                                              animate={{ opacity: 1, y: 0 }}
                                              className="py-1 sm:py-2"
                                           >
-                                             <SoldCard msg={msg} />
+                                             <ActivityResultCard msg={msg} player={resultPlayer} mode={roomMode} />
                                           </motion.div>
                                        );
                                     }
@@ -2476,11 +2477,11 @@ const AuctionRoom = () => {
    );
 };
 
-const SoldCard = ({ msg }) => {
+const ActivityResultCard = ({ msg, player, mode }) => {
    const cardRef = useRef(null);
-   const player = ALL_PLAYERS.find(p => p.id === msg.metadata.playerId);
-   const team = findTeamById(msg.metadata.teamId);
-   const slogan = TEAM_SLOGANS[msg.metadata.teamId] || { slogan: 'IPL 2025!', hashtag: '#IPL' };
+   const sold = msg.type === 'sold_card' || msg.type === 'sold';
+   const team = sold && findTeamById(msg.metadata.teamId);
+   const result = sold ? 'Sold' : 'Unsold';
 
    const handleSave = async () => {
       if (cardRef.current === null) return;
@@ -2492,7 +2493,7 @@ const SoldCard = ({ msg }) => {
             imagePlaceholder: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='
          });
          const link = document.createElement('a');
-         link.download = `${player.name}_Sold.png`;
+         link.download = `${player.name}_${result}.png`;
          link.href = dataUrl;
          link.click();
       } catch (err) {
@@ -2501,57 +2502,37 @@ const SoldCard = ({ msg }) => {
    };
 
    return (
-      <div className="space-y-2 mb-4 sm:mb-6">
-         <div ref={cardRef} className="relative w-full min-h-[400px] max-h-[480px] h-auto aspect-[4/5] rounded-2xl sm:rounded-[2rem] overflow-hidden bg-[#0c0d10] border border-white/10 shadow-2xl">
-            <div className={`absolute inset-0 opacity-20 bg-gradient-to-br ${team?.color.replace('bg-', 'from-')} to-black`} />
-            <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.15)_1px,transparent_1px)] [background-size:12px_12px] opacity-20" />
-
-            <div className="relative h-full flex flex-col p-4 sm:p-6 z-10 justify-between">
-               <div className="flex justify-between items-start mb-2 sm:mb-4">
-                  <div className="w-10 h-10 sm:w-12 sm:h-12 bg-white/10 backdrop-blur-md rounded-xl sm:rounded-2xl p-1.5 sm:p-2 border border-white/10">
-                     <img src={team?.logo} alt={`${team?.name || 'Franchise'} Logo`} className="w-full h-full object-contain " />
-                  </div>
-                  <div className="text-right uppercase tracking-[0.15em] sm:tracking-[0.2em]">
-                     <p className="text-[7px] sm:text-[8px] font-pixel text-slate-400 mb-0.5">IPL Auction</p>
-                     <p className="text-[9px] sm:text-[10px] font-bold text-white/50 leading-none">Sold to</p>
-                     <p className="text-[11px] sm:text-[12px] font-black text-white">{msg.metadata.buyerName}</p>
-                  </div>
+      <div className="relative">
+         <article ref={cardRef} className="overflow-hidden rounded-xl border border-white/10 bg-[#0e1015] text-white shadow-lg">
+            <div className={`h-1 ${team?.color || 'bg-slate-500'}`} />
+            <div className="flex items-stretch">
+               <div className="relative w-[32%] shrink-0 overflow-hidden bg-gradient-to-t from-slate-800 to-[#242934]">
+                  <img src={player.image || getPlayerAvatar(player.name, player.country)} alt=""
+                     className={`absolute inset-0 h-full w-full object-cover object-[50%_25%] ${sold ? '' : 'grayscale'}`}
+                     onError={e => { e.currentTarget.src = getPlayerAvatar(player.name, player.country); }} />
                </div>
-
-               <div className="flex-1 flex flex-col justify-center items-center py-2 sm:py-4">
-                  <div className="relative w-28 h-28 sm:w-40 sm:h-40 group">
-                     <div className={`absolute inset-0 rounded-full blur-3xl opacity-30 ${team?.color}`} />
-                     <img
-                        src={player?.image}
-                        className="relative w-full h-full object-contain z-10 drop-shadow-[0_0_20px_rgba(0,0,0,0.5)]"
-                        alt={player?.name || 'Sold Player'}
-                        onError={(e) => {
-                           e.target.onerror = null;
-                           e.target.src = getPlayerAvatar(player?.name);
-                        }}
-                     />
+               <div className="min-w-0 flex-1 p-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                     <span className={`font-pixel text-[9px] uppercase tracking-wider ${sold ? 'text-emerald-300' : 'text-slate-400'}`}>{result}</span>
+                     {team && <span className="inline-flex items-center gap-1 text-[10px] font-black">
+                        <img src={team.logo} alt="" className="size-4 object-contain" />{team.shortName}
+                     </span>}
                   </div>
-                  <div className="text-center mt-2 sm:mt-4">
-                     <h2 className="text-xl sm:text-2xl compact:text-xl font-black uppercase tracking-tight text-white leading-tight">{player?.name}</h2>
-                     <p className="text-[9px] sm:text-[10px] font-bold text-gray-400 uppercase tracking-[0.2em] sm:tracking-[0.3em]">{player?.role} • {player?.country}</p>
-                  </div>
-               </div>
-
-               <div className="space-y-3 sm:space-y-4">
-                  <div className="text-center">
-                     <p className="text-sm sm:text-[16px] font-pixel italic uppercase tracking-wider text-slate-300 drop-shadow-lg">#{slogan.slogan}</p>
-
-                  </div>
-
-                  <div className="bg-white/5 backdrop-blur-md border border-white/10 p-3 sm:p-4 rounded-2xl sm:rounded-3xl text-center">
-
-                     <p className="text-xl sm:text-2xl compact:text-xl font-black text-white">{formatPurse(msg.metadata?.bid, player?.set === 'Hundred' ? 'hundred' : null)}</p>
-                  </div>
+                  <h3 className="mt-2 break-words text-lg font-black leading-tight tracking-tight">{player.name}</h3>
+                  <p className="mt-0.5 text-[10px] font-semibold text-slate-400">{[player.role, player.country].filter(Boolean).join(' · ')}</p>
+                  {sold && <div className="mt-2 border-t border-white/10 pt-2">
+                     <p className="text-xl font-black leading-none tracking-tight tabular-nums">{formatPurse(msg.metadata.bid, mode)}</p>
+                     {msg.metadata.buyerName && <p className="mt-1 break-words text-[10px] text-slate-400">Sold to {msg.metadata.buyerName}</p>}
+                  </div>}
                </div>
             </div>
-         </div>
-         <button onClick={handleSave} className="w-full flex items-center justify-center gap-2 bg-white/5 hover:bg-white/10 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all border border-white/5 hover:border-white/10 text-gray-400 hover:text-white">
-            <Download size={14} /> Save Player Card
+            <footer className="flex h-9 items-center border-t border-white/10 bg-[#0c0d10] px-3 text-[10px] font-bold tracking-wide text-slate-400">
+               crickauction.in
+            </footer>
+         </article>
+         <button type="button" onClick={handleSave} aria-label={`Save ${player.name} result card`}
+            className="absolute bottom-px right-px flex h-9 items-center gap-1.5 rounded-br-xl px-3 text-[10px] font-bold text-slate-300 hover:bg-white/5 hover:text-white focus-visible:outline-white">
+            <Download size={13} /> Save
          </button>
       </div>
    );

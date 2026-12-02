@@ -42,7 +42,7 @@ export function generatePlayerOrder(auctionType = 'mega', options = {}) {
   if (auctionType === 'mini' || auctionType === 'legends') {
     const poolIndices = auctionType === 'mini'
       ? getMiniAuctionPoolIndices(options?.userReleasedPlayerIds || [])
-      : IPL_PLAYERS.flatMap((player, index) => player.set === 'Legends' ? [index] : []);
+      : IPL_PLAYERS.flatMap((player, index) => player.set === 'Legends' || player.includeInLegends ? [index] : []);
     const ratingBand = (index) => Math.floor(Math.min(IPL_PLAYERS[index].rating, 70) / 5);
     // Stable sort preserves the shuffle within the 70+ opener and each lower five-point band.
     return shuffleArray(poolIndices).sort((a, b) => ratingBand(b) - ratingBand(a));
