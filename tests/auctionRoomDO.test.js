@@ -168,9 +168,39 @@ test('squad and overseas ceilings apply to authoritative stored teams',async () 
   assert.match(await f.send(f.guest,action),/squad/i);
 });
 
-test('a bot alarm survives chat and is rearmed on a cold join and early delivery', async t => {
+test('new public lobbies keep seats open and reject manual bot additions', async t => {
   t.mock.timers.enable({apis:['Date'], now:10000});
   const f = await lobby(true);
+  f.socket('third');
+  await f.http('third', {type:'join', team:'RR'});
+  assert.equal(f.read().botAt, null);
+  f.restore();
+  t.mock.timers.tick(60000);
+  await f.room.alarm();
+  assert.equal(f.ctx.deadline, null);
+  assert.equal(f.read().players.filter(p => p.isBot).length, 0);
+  assert.match(await f.send(f.host, {type:'addBot', team:'GT'}), /private rooms/);
+  assert.match(await f.send(f.host, {type:'fill'}), /private rooms/);
+  assert.equal(f.read().players.filter(p => p.isBot).length, 0);
+  assert.equal(await f.send(f.host, {type:'start'}), undefined);
+  assert.equal(f.read().botAt, null);
+});
+
+test('private cloud hosts can add one bot or fill all remaining seats', async () => {
+  const f = await lobby(false);
+  assert.equal(await f.send(f.host, {type:'addBot', team:'GT'}), undefined);
+  assert.equal(await f.send(f.host, {type:'fill'}), undefined);
+  assert.equal(f.read().players.filter(p => p.isBot).length, 8);
+  assert.equal(await f.send(f.host, {type:'start'}), undefined);
+  assert.ok(f.read().botAt > Date.now());
+});
+
+test('an existing lobby bot alarm survives chat and is rearmed on a cold join and early delivery', async t => {
+  t.mock.timers.enable({apis:['Date'], now:10000});
+  const f = await lobby(true);
+  const settings = { ...f.read().settings };
+  delete settings.autoFillBots;
+  f.room.put('settings', settings);
   assert.equal(f.read().botAt, null);
   const third = f.socket('third');
   await f.http('third', {type:'join', team:'RR'});
@@ -247,24 +277,25 @@ test('human selection evicts bot atomically, host loss promotes an online human,
 });
 
 
-test('bot drip, bids and alarm retries leave D1 history and directory counts stable', async t => {
+test('manual bot additions, bids and alarm retries leave D1 history and directory counts stable', async t => {
   t.mock.timers.enable({apis:['Date'], now:10000});
   const priv = await lobby(false);
   t.mock.timers.tick(10001);
   await priv.room.alarm();
   assert.equal(priv.read().players.some(p => p.isBot), false);
 
-  const f = await lobby(true);
+  const f = await lobby(false);
   f.socket('third');
   await f.http('third', {type:'join', team:'RR'});
   await f.room.alarm();
   const rowsWritten = () => f.directory.prepare('SELECT total_changes() AS n').get().n;
   const baseline = rowsWritten();
+  assert.equal(await f.send(f.host, {type:'addBot', team:'GT'}), undefined);
   t.mock.timers.tick(30001);
   await f.room.alarm();
   assert.ok(f.read().players.some(p=>p.isBot));
   assert.equal(rowsWritten(),baseline);
-  assert.equal(f.directory.prepare('SELECT is_public FROM auctions').get().is_public,1);
+  assert.equal(f.directory.prepare('SELECT is_public FROM auctions').get().is_public,0);
   await f.send(f.host,{type:'start'});
   await f.room.alarm();
   const started = rowsWritten();

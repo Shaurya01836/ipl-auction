@@ -1173,7 +1173,7 @@ const LandingPage = () => {
                           Quick Match
                         </h3>
                         <p className="text-[8px] sm:text-[8.5px] text-gray-400 truncate">
-                          {isPublicRoom ? "Auto-assigns online lobby + bots" : "Private room (invite code only)"}
+                          {isPublicRoom ? "Find an online lobby with other players" : "Private room (invite code only)"}
                         </p>
                       </div>
                       <button

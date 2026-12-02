@@ -17,7 +17,8 @@ function requireRule(ok, message) {
   if (!ok) throw new Error(message);
 }
 const humans = r => r.players.filter(p => !p.isBot);
-const canAutoFill = r => r.isPublic && humans(r).filter(p => p.isOnline).length >= 3;
+// Existing lobbies keep the bot policy they started with.
+const canAutoFill = r => r.settings.autoFillBots !== false && r.isPublic && humans(r).filter(p => p.isOnline).length >= 3;
 const teams = r => getTeamsForMode(r.auctionType);
 const free = r => teams(r).filter(t => !r.players.some(p => p.team === t.id));
 const lotPlayer = r => getPlayerByOrderIndex(r.playerOrder[r.currentIndex], r.auctionType);
@@ -57,7 +58,7 @@ export function createRoom(id, uid, a, now) {
   const [budget, squadLimit, overseasLimit] = modes.get(a.auctionType);
   const r = { id, hostId: uid, hostName: String(a.name || 'Manager').slice(0,100), server: 'server-1', status: 'waiting',
     isPublic: a.isPublic === true, isMatchmaking: a.isMatchmaking === true, auctionType: a.auctionType,
-    squadLimit, overseasLimit, settings: { budget, bidTimer: 10 }, createdAt: now,
+    squadLimit, overseasLimit, settings: { budget, bidTimer: 10, autoFillBots: false }, createdAt: now,
     playerOrder: generatePlayerOrder(a.auctionType), currentIndex: 0, currentAuction: { status: 'waiting' },
     players: [], bannedPlayers: [], roomTeams: [], messages: [], tradeOffers: [], cooldown: {}, botAt: null };
   if (r.isMatchmaking) r.matchmakingEndsAt = now + MATCHMAKING_COUNTDOWN_MS;
@@ -248,6 +249,7 @@ export function command(r, uid, a, now) {
       scheduleBot(r, now);
       return target.isBot ? 'BOT_REMOVED' : 'PLAYER_REMOVED';
     } else {
+      requireRule(!r.isPublic && !r.isMatchmaking, 'Bots can only be added in private rooms.');
       const slots = free(r).filter(t => a.type === 'fill' || t.id === a.team);
       for (const t of slots) addBot(r, t.id);
       scheduleBot(r, now);

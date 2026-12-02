@@ -128,6 +128,7 @@ const Lobby = () => {
   const teamCount = countAuctionTeams(players);
   const canStartAuction = teamCount >= MIN_TEAMS_TO_START;
   const isMatchmakingLobby = Boolean(currentAuction?.isMatchmaking && currentAuction?.status === 'waiting');
+  const canAddBots = currentAuction && !currentAuction.isPublic && !currentAuction.isMatchmaking;
   const humanPlayersCount = players.filter(
     (p) => p && !p.isBot && !String(p.id || '').startsWith('bot_'),
   ).length;
@@ -641,14 +642,14 @@ const Lobby = () => {
 
         {isAdmin && (
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <button
+            {canAddBots && <button
               onClick={() => fillEmptyTeamsWithBots(id)}
               className="shrink-0 px-2.5 sm:px-3 md:px-4 py-2 sm:py-2.5 md:py-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl sm:rounded-2xl font-black text-[9px] sm:text-[10px] md:text-xs uppercase tracking-wider text-slate-300 hover:text-white transition-all flex items-center gap-1.5 sm:gap-2 cursor-pointer active:scale-95 whitespace-nowrap"
               title="Add AI Bots to unassigned franchises"
             >
               <Zap size={12} className="text-slate-400 shrink-0 sm:w-[14px] sm:h-[14px]" />
               <span>Fill Bots</span>
-            </button>
+            </button>}
             <button
               onClick={handleStartAuction}
               disabled={isStarting || !canStartAuction}
@@ -888,7 +889,7 @@ const Lobby = () => {
             <div className="w-full h-px bg-white/5" />
 
             {/* ─── Bot Education Card (Modal Trigger) ─── */}
-            <div>
+            {canAddBots && <div>
               <button
                 onClick={() => setShowBotInfo(true)}
                 className="w-full flex items-center justify-between p-3 sm:p-3.5 bg-white/[0.02] hover:bg-white/[0.05] border border-white/5 hover:border-white/15 rounded-xl sm:rounded-2xl transition-all duration-300 group cursor-pointer text-left"
@@ -903,7 +904,7 @@ const Lobby = () => {
                 </div>
                 <Info size={16} className="text-slate-400 group-hover:text-white transition-colors" />
               </button>
-            </div>
+            </div>}
 
           </div>
 
@@ -1030,7 +1031,7 @@ const Lobby = () => {
 
       {/* ─── AI Bots Info Modal ─── */}
       <AnimatePresence>
-        {showBotInfo && (
+        {canAddBots && showBotInfo && (
           <div className="fixed inset-0 z-[999] flex items-center justify-center p-3 sm:p-4 md:p-6">
             {/* Backdrop */}
             <motion.div
