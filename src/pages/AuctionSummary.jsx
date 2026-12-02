@@ -19,7 +19,7 @@ import {
   ChevronDown,
   Share2,
   CheckCircle2,
-  Wifi,
+  Plane,
   LayoutGrid,
   Zap,
   Download,
@@ -45,6 +45,34 @@ import {
   toFiniteNumber,
 } from '../lib/auctionDisplay';
 
+const SQUAD_ROLES = ['Batsman', 'Wicket-Keeper', 'All-Rounder', 'Bowler'];
+
+const MODE_META = {
+  mini: { label: 'IPL 2027 Mini', squadLimit: 25, overseasLimit: 8 },
+  mega: { label: 'IPL Mega Auction', squadLimit: 25, overseasLimit: 8 },
+  sprint11: { label: '11-Player Classic', squadLimit: 11, overseasLimit: 4 },
+  sprint5: { label: '5-Player Sprint', squadLimit: 5, overseasLimit: 2 },
+  legends: { label: 'All-Time Legends', squadLimit: 11, overseasLimit: 4 },
+  hundred: { label: 'The Hundred', squadLimit: 16, overseasLimit: 4 },
+};
+
+function getCompactPlayerStats(player) {
+  const s = player?.stats;
+  if (!s) return [];
+  const items = [];
+  if (s.matches != null) items.push(`${s.matches}M`);
+  if (player.role === 'Bowler') {
+    if (s.wickets != null) items.push(`${s.wickets}W`);
+    if (s.econ != null) items.push(`${s.econ} EC`);
+  } else if (player.role === 'All-Rounder') {
+    if (s.runs != null) items.push(`${s.runs}R`);
+    if (s.wickets != null) items.push(`${s.wickets}W`);
+  } else {
+    if (s.runs != null) items.push(`${s.runs}R`);
+    if (s.sr != null) items.push(`${s.sr} SR`);
+  }
+  return items;
+}
 
 const AuctionSummary = () => {
   const { id } = useParams();
@@ -119,23 +147,7 @@ const AuctionSummary = () => {
         },
       });
 
-      const response = await fetch(dataUrl);
-      const blob = await response.blob();
       const fileName = `${team.name.replace(/\s+/g, '_')}_Squad.png`;
-      const file = new File([blob], fileName, { type: 'image/png' });
-
-      // If Web Share API supports file sharing (Mobile browsers, Chrome Android, Safari iOS)
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({
-          title: `${team.name} Squad — IPL Mega Auction`,
-          text: `Check out our IPL Mega Auction squad for ${team.name}! Managed by ${manager?.name || 'N/A'}.`,
-          files: [file]
-        });
-        setSharingTeamId(null);
-        return;
-      }
-
-      // Download fallback for desktop browsers
       const link = document.createElement('a');
       link.download = fileName;
       link.href = dataUrl;
@@ -179,8 +191,8 @@ const AuctionSummary = () => {
               hostName: localData.players?.[0]?.name || 'Manager',
               status: localData.status || 'completed',
               auctionType: localData.auctionType || 'mega',
-              squadLimit: localData.squadLimit || 25,
-              overseasLimit: localData.overseasLimit || 8,
+              squadLimit: toFiniteNumber(localData.squadLimit, MODE_META[localData.auctionType]?.squadLimit ?? 25),
+              overseasLimit: toFiniteNumber(localData.overseasLimit, MODE_META[localData.auctionType]?.overseasLimit ?? 8),
               players: localData.players || [],
               settings: localData.settings || {},
               fastForwarded: Boolean(localData.fastForwarded),
@@ -217,8 +229,8 @@ const AuctionSummary = () => {
             hostName: aData.host_name || aData.hostName,
             status: aData.status || 'completed',
             auctionType: aData.auction_type || aData.auctionType || 'mega',
-            squadLimit: toFiniteNumber(aData.squad_limit || aData.squadLimit, 25),
-            overseasLimit: toFiniteNumber(aData.overseas_limit || aData.overseasLimit, 8),
+            squadLimit: toFiniteNumber(aData.squad_limit || aData.squadLimit, MODE_META[aData.auction_type || aData.auctionType]?.squadLimit ?? 25),
+            overseasLimit: toFiniteNumber(aData.overseas_limit || aData.overseasLimit, MODE_META[aData.auction_type || aData.auctionType]?.overseasLimit ?? 8),
             players: aData.players || [],
             settings: aData.settings || { budget: 120, bidTimer: 10 }
           });
@@ -495,12 +507,9 @@ const AuctionSummary = () => {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 mb-0.5 sm:mb-1">
                           <h3 className="text-base sm:text-xl font-black uppercase tracking-tight italic leading-none truncate text-white">{player.name}</h3>
-                          {isOverseasPlayer(player) && <Wifi size={12} className="text-purple-400 rotate-90 shrink-0" />}
+                          {isOverseasPlayer(player) && <Plane size={12} className="text-purple-400 shrink-0" />}
                         </div>
                         <div className="flex items-center gap-2 flex-wrap">
-                          <div className={`px-1.5 py-0.5 rounded text-[7px] sm:text-[8px] font-black uppercase shrink-0 ${player.teamColor} ${player.teamTextColor}`}>
-                            {player.teamId}
-                          </div>
                           <p className="text-[8px] sm:text-[10px] font-black text-slate-400 uppercase tracking-widest truncate">
                             {player.role} • {player.teamId || findTeamById(player.team)?.name || player.teamName}
                           </p>
@@ -546,6 +555,9 @@ const AuctionSummary = () => {
             >
               {(() => {
                 const summaryMode = activeAuction?.auctionType;
+                const modeMeta = MODE_META[summaryMode] || MODE_META.mega;
+                const effectiveSquadLimit = toFiniteNumber(activeAuction?.squadLimit, modeMeta.squadLimit);
+                const effectiveOverseasLimit = toFiniteNumber(activeAuction?.overseasLimit, modeMeta.overseasLimit);
                 const teamsWithSquads = getTeamsForMode(summaryMode).map((t) => {
                   const teamDoc = activeTeams.find(doc => (doc.teamId || doc.team_id) === t.id);
                   const manager = activeAuction?.players?.find(p => p.team === t.id);
@@ -602,11 +614,11 @@ const AuctionSummary = () => {
                         <div className="flex items-center gap-3 sm:gap-5 md:gap-7 text-left sm:text-right sm:border-r border-white/10 sm:pr-4 md:pr-7">
                           <div className="shrink-0">
                             <span className="block text-[7px] sm:text-[8px] font-pixel text-slate-400 uppercase tracking-wider mb-0.5">Players</span>
-                            <span className="text-xs sm:text-base font-black text-white">{squad.length}</span>
+                            <span className="text-xs sm:text-base font-black text-white">{squad.length}/{effectiveSquadLimit}</span>
                           </div>
                           <div className="shrink-0">
                             <span className="block text-[7px] sm:text-[8px] font-pixel text-purple-400 uppercase tracking-wider mb-0.5">Overseas</span>
-                            <span className="text-xs sm:text-base font-black text-white">{osCount}</span>
+                            <span className="text-xs sm:text-base font-black text-white">{osCount}/{effectiveOverseasLimit}</span>
                           </div>
                           <div className="shrink-0">
                             <span className="block text-[7px] sm:text-[8px] font-pixel text-slate-400 uppercase tracking-wider mb-0.5">Spent</span>
@@ -636,7 +648,7 @@ const AuctionSummary = () => {
                               <img src={t.logo} alt="" decoding="async" loading="lazy" className="w-full h-full object-contain" />
                            </div>
 
-                           {/* Top Toolbar: Primary Share CTA */}
+                           {/* Top Toolbar: Primary Download CTA */}
                            <div className="flex items-center justify-end gap-3 relative z-10 mb-4 sm:mb-6 pb-4 border-b border-white/10">
                              <button 
                                onClick={() => handleShareSquadImage(t, squad, manager)}
@@ -644,17 +656,17 @@ const AuctionSummary = () => {
                                className="flex items-center justify-center gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-white hover:bg-slate-200 text-black font-pixel text-[8px] sm:text-[9px] uppercase tracking-wider transition-colors duration-150 shadow-[0_10px_30px_rgba(255,255,255,0.08)] active:scale-[0.98] cursor-pointer disabled:opacity-50 touch-manipulation shrink-0"
                              >
                                {sharingTeamId === t.id ? (
-                                 <><Loader2 size={13} className="animate-spin" /> Generating Poster...</>
+                                 <><Loader2 size={13} className="animate-spin" /> Downloading...</>
                                ) : copiedTeamId === t.id ? (
-                                 <><CheckCircle2 size={13} /> Poster Saved / Shared!</>
+                                 <><CheckCircle2 size={13} /> Squad Downloaded!</>
                                ) : (
-                                 <><Share2 size={13} /> Share Squad Poster</>
+                                 <><Download size={13} /> Download Squad</>
                                )}
                              </button>
                            </div>
 
                            {/* Role-Grouped Squad List View (Zero-Jank CSS rendering) */}
-                           {['Batsman', 'Wicket-Keeper', 'All-Rounder', 'Bowler'].map(role => {
+                           {SQUAD_ROLES.map(role => {
                              const rolePlayers = squad.filter(p => p.role === role);
                              if (rolePlayers.length === 0) return null;
 
@@ -667,43 +679,63 @@ const AuctionSummary = () => {
                                  </div>
                                  
                                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3.5">
-                                   {rolePlayers.map((p) => (
-                                     <div 
-                                       key={p.id} 
-                                       className="transform-gpu bg-white/[0.02] border border-white/5 hover:border-white/10 hover:bg-white/[0.04] p-2.5 sm:p-3.5 rounded-xl flex items-center justify-between group/p transition-colors duration-150 active:scale-[0.98]"
-                                     >
-                                       <div className="flex items-center gap-3 min-w-0">
-                                         <div className="w-9 h-9 sm:w-11 sm:h-11 bg-black/40 border border-white/10 rounded-lg p-1 shrink-0 overflow-hidden">
-                                           <img 
-                                             src={p.image} 
-                                             alt={p.name}
-                                             decoding="async"
-                                             loading="lazy"
-                                             onError={(e) => {
-                                               e.target.onerror = null;
-                                               e.target.src = getPlayerAvatar(p?.name);
-                                             }}
-                                             className="w-full h-full object-cover" 
-                                           />
-                                         </div>
-                                         <div className="overflow-hidden min-w-0">
-                                           <h5 className="text-[11px] sm:text-[12px] font-bold uppercase tracking-tight truncate text-white">{p.name}</h5>
-                                           <div className="flex items-center gap-1.5">
-                                             <span className="text-[8px] font-pixel text-slate-400 uppercase tracking-wider">{p.type}</span>
-                                             {isOverseasPlayer(p) && <Wifi size={10} className="text-purple-400 rotate-90 shrink-0" />}
-                                             {p.isTraded && (
-                                               <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[8px] font-pixel uppercase tracking-wider shrink-0">
-                                                 Traded{p.tradedFrom ? ` • ${p.tradedFrom}` : ''}
-                                               </span>
+                                   {rolePlayers.map((p) => {
+                                     const compactStats = getCompactPlayerStats(p);
+
+                                     return (
+                                       <div
+                                         key={p.id}
+                                         className="transform-gpu bg-gradient-to-br from-white/[0.035] to-white/[0.01] border border-white/10 hover:border-white/20 hover:from-white/[0.05] hover:to-white/[0.02] p-2.5 sm:p-3 rounded-xl flex items-center justify-between gap-2.5 group/p transition-all duration-150 active:scale-[0.98]"
+                                       >
+                                         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                                           <div className="w-11 h-11 sm:w-12 sm:h-12 bg-black/50 border border-white/10 rounded-xl overflow-hidden shrink-0">
+                                             <img
+                                               src={p.image}
+                                               alt={p.name}
+                                               decoding="async"
+                                               loading="lazy"
+                                               onError={(e) => {
+                                                 e.target.onerror = null;
+                                                 e.target.src = getPlayerAvatar(p?.name);
+                                               }}
+                                               className="w-full h-full object-cover"
+                                             />
+                                           </div>
+
+                                           <div className="overflow-hidden min-w-0">
+                                             <div className="flex items-center gap-1.5 min-w-0">
+                                               <h5 className="text-[11px] sm:text-[12px] font-bold uppercase tracking-tight truncate text-white">{p.name}</h5>
+                                               {isOverseasPlayer(p) && <Plane size={10} className="text-purple-400 shrink-0" />}
+                                             </div>
+                                             <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                                               <span className="text-[8px] font-pixel text-slate-400 uppercase tracking-wider">{p.type || p.role}</span>
+                                               {p.isTraded && (
+                                                 <span className="px-1 py-px rounded bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[7px] font-pixel uppercase tracking-wider shrink-0">
+                                                   Traded{p.tradedFrom ? ` • ${p.tradedFrom}` : ''}
+                                                 </span>
+                                               )}
+                                             </div>
+                                             {compactStats.length > 0 && (
+                                               <div className="text-[9.5px] font-mono text-slate-400/90 mt-1 truncate tabular-nums">
+                                                 {compactStats.join(' · ')}
+                                               </div>
                                              )}
                                            </div>
                                          </div>
+
+                                         <div className="text-right shrink-0 pl-1">
+                                           <div className="text-[12px] sm:text-[13px] font-black text-white tabular-nums">
+                                             {p.bid == null ? '—' : formatPurse(p.bid, summaryMode)}
+                                           </div>
+                                           {p.basePrice != null && (
+                                             <div className="text-[8.5px] font-mono text-slate-500 mt-0.5 tabular-nums">
+                                               Base {formatPurse(p.basePrice, summaryMode)}
+                                             </div>
+                                           )}
+                                         </div>
                                        </div>
-                                       <div className="text-right shrink-0">
-                                         <div className="text-[12px] sm:text-[13px] font-black text-white">{p.bid == null ? '—' : formatPurse(p.bid, summaryMode)}</div>
-                                       </div>
-                                     </div>
-                                   ))}
+                                     );
+                                   })}
                                  </div>
                                </div>
                              );
@@ -722,11 +754,11 @@ const AuctionSummary = () => {
                                     className="flex items-center gap-2 text-[9px] font-black uppercase text-slate-300 hover:text-white transition-colors touch-manipulation cursor-pointer active:scale-95 disabled:opacity-50"
                                  >
                                     {sharingTeamId === t.id ? (
-                                      <span className="text-slate-300 flex items-center gap-1.5"><Loader2 size={12} className="animate-spin" /> Generating Poster...</span>
+                                      <span className="text-slate-300 flex items-center gap-1.5"><Loader2 size={12} className="animate-spin" /> Downloading...</span>
                                     ) : copiedTeamId === t.id ? (
-                                      <span className="text-emerald-400 flex items-center gap-1.5"><CheckCircle2 size={12} /> Image Downloaded!</span>
+                                      <span className="text-emerald-400 flex items-center gap-1.5"><CheckCircle2 size={12} /> Squad Downloaded!</span>
                                     ) : (
-                                      <><Share2 size={12} /> Share Squad Image</>
+                                      <><Download size={12} /> Download Squad</>
                                     )}
                                  </button>
                               </div>
@@ -763,21 +795,21 @@ const AuctionSummary = () => {
                         </div>
 
                         {/* Poster Header */}
-                        <div className="relative z-10 flex items-center justify-between pb-5 border-b border-white/10">
-                          <div className="flex items-center gap-4">
-                            <div className="w-16 h-16 rounded-2xl bg-white/5 border border-white/15 p-2 flex items-center justify-center">
+                        <div className="relative z-10 flex items-center justify-between gap-4 pb-5 border-b border-white/10">
+                          <div className="flex items-center gap-4 min-w-0 flex-1">
+                            <div className="w-16 h-16 rounded-2xl bg-white/5 border border-white/15 p-2 flex items-center justify-center shrink-0">
                               <img src={t.logo} alt="" className="w-full h-full object-contain" />
                             </div>
-                            <div>
-                              <div className="text-[9px] font-pixel uppercase tracking-widest text-slate-400">IPL Auction • Official Squad</div>
-                              <h2 className="text-2xl font-pixel uppercase tracking-tight text-white mt-0.5">{t.name}</h2>
-                              <p className="text-[10px] font-sans text-slate-400 uppercase tracking-wider mt-0.5">
+                            <div className="min-w-0 space-y-1">
+                              <div className="text-[10px] font-sans font-bold uppercase tracking-[0.18em] text-slate-400 whitespace-nowrap leading-normal">{modeMeta.label} • Official Squad</div>
+                              <h2 className="text-2xl font-sans font-black uppercase tracking-tight text-white leading-tight">{t.name}</h2>
+                              <p className="text-[10px] font-sans text-slate-400 uppercase tracking-wider leading-normal">
                                 Managed by {manager?.name || 'Franchise Management'}
                               </p>
                             </div>
                           </div>
-                          <div className="text-right">
-                            <div className="text-[11px] font-pixel uppercase tracking-wider text-white">CrickAuction</div>
+                          <div className="text-right shrink-0">
+                            <div className="text-[11px] font-sans font-black uppercase tracking-wider text-white">CrickAuction</div>
                             <div className="text-[9px] font-mono text-slate-500">crickauction.in</div>
                           </div>
                         </div>
@@ -786,11 +818,11 @@ const AuctionSummary = () => {
                         <div className="relative z-10 grid grid-cols-3 gap-3 py-4 border-b border-white/10 text-center">
                           <div className="bg-white/[0.02] p-2.5 rounded-xl border border-white/5">
                             <div className="text-[8px] font-pixel uppercase tracking-wider text-slate-400 mb-1">Squad Size</div>
-                            <div className="text-base font-black text-white">{squad.length} Players</div>
+                            <div className="text-base font-black text-white">{squad.length} / {effectiveSquadLimit}</div>
                           </div>
                           <div className="bg-white/[0.02] p-2.5 rounded-xl border border-white/5">
                             <div className="text-[8px] font-pixel uppercase tracking-wider text-purple-400 mb-1">Overseas</div>
-                            <div className="text-base font-black text-white">{osCount} / 8</div>
+                            <div className="text-base font-black text-white">{osCount} / {effectiveOverseasLimit}</div>
                           </div>
                           <div className="bg-white/[0.02] p-2.5 rounded-xl border border-white/5">
                             <div className="text-[8px] font-pixel uppercase tracking-wider text-slate-400 mb-1">Purse Spent</div>
@@ -798,42 +830,72 @@ const AuctionSummary = () => {
                           </div>
                         </div>
 
-                        {/* Complete Squad Roster Grid */}
-                        <div className="relative z-10 pt-4">
-                          <div className="text-[11px] font-pixel uppercase tracking-wider text-white mb-3 flex items-center gap-2">
-                            <span className="w-2 h-2 rounded-full bg-emerald-400" /> Complete Squad Roster ({squad.length})
-                          </div>
-                          <div className="grid grid-cols-2 gap-2">
-                            {squad.map((p, idx) => (
-                              <div key={p.id || idx} className="bg-white/[0.03] border border-white/10 p-2 rounded-xl flex items-center justify-between">
-                                <div className="flex items-center gap-2.5 min-w-0">
-                                  <span className="w-5 h-5 rounded bg-white/5 text-slate-300 border border-white/10 font-pixel text-[9px] flex items-center justify-center shrink-0">
-                                    {idx + 1}
-                                  </span>
-                                  <div className="w-8 h-8 rounded-lg bg-black/40 border border-white/10 overflow-hidden shrink-0">
-                                    <img 
-                                      src={p.image || getPlayerAvatar(p.name)} 
-                                      alt="" 
-                                      crossOrigin="anonymous"
-                                      loading="eager"
-                                      onError={(e) => { e.target.onerror = null; e.target.src = getPlayerAvatar(p?.name); }}
-                                      className="w-full h-full object-cover" 
-                                    />
-                                  </div>
-                                  <div className="min-w-0">
-                                    <div className="text-[11px] font-black text-white uppercase truncate">{p.name}</div>
-                                    <div className="flex items-center gap-1.5">
-                                      <span className="text-[8px] font-pixel uppercase tracking-wider text-slate-400">{p.type || p.role}</span>
-                                      {isOverseasPlayer(p) && <span className="text-[7px] font-pixel uppercase text-purple-400">✈ OS</span>}
-                                    </div>
-                                  </div>
+                        {/* Role-Grouped Squad Roster (Matches Page Order: Batsmen -> Wicket-Keepers -> All-Rounders -> Bowlers) */}
+                        <div className="relative z-10 pt-4 space-y-4">
+                          {SQUAD_ROLES.map((role) => {
+                            const rolePlayers = squad.filter((p) => p.role === role);
+                            if (rolePlayers.length === 0) return null;
+
+                            return (
+                              <div key={role} className="space-y-2">
+                                <div className="flex items-center gap-3">
+                                  <span className="text-[10px] font-pixel uppercase tracking-wider text-slate-300">{role}s</span>
+                                  <div className="flex-1 h-px bg-white/10" />
+                                  <span className="text-[8px] font-pixel uppercase tracking-wider text-slate-400">{rolePlayers.length} Members</span>
                                 </div>
-                                <div className="text-right shrink-0">
-                                  <span className="text-[10px] font-black text-white">{p.bid == null ? '—' : formatPurse(p.bid, activeAuction?.auctionType)}</span>
+                                <div className="grid grid-cols-2 gap-2">
+                                  {rolePlayers.map((p, idx) => {
+                                    const compactStats = getCompactPlayerStats(p);
+                                    return (
+                                      <div key={p.id || idx} className="bg-white/[0.03] border border-white/10 p-2 rounded-xl flex items-center justify-between gap-2">
+                                        <div className="flex items-center gap-2.5 min-w-0">
+                                          <div className="w-9 h-9 rounded-lg bg-black/50 border border-white/10 overflow-hidden shrink-0">
+                                            <img
+                                              src={p.image || getPlayerAvatar(p.name)}
+                                              alt=""
+                                              crossOrigin="anonymous"
+                                              loading="eager"
+                                              onError={(e) => { e.target.onerror = null; e.target.src = getPlayerAvatar(p?.name); }}
+                                              className="w-full h-full object-cover"
+                                            />
+                                          </div>
+                                          <div className="min-w-0">
+                                            <div className="flex items-center gap-1 min-w-0">
+                                              <span className="text-[11px] font-black text-white uppercase truncate">{p.name}</span>
+                                              {isOverseasPlayer(p) && <span className="text-[7px] font-pixel uppercase text-purple-400 shrink-0">✈ OS</span>}
+                                            </div>
+                                            <div className="flex items-center gap-1.5">
+                                              <span className="text-[8px] font-pixel uppercase tracking-wider text-slate-400">{p.type || p.role}</span>
+                                              {p.isTraded && (
+                                                <span className="px-1 py-px rounded bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[7px] font-pixel uppercase tracking-wider shrink-0">
+                                                  Traded{p.tradedFrom ? ` • ${p.tradedFrom}` : ''}
+                                                </span>
+                                              )}
+                                            </div>
+                                            {compactStats.length > 0 && (
+                                              <div className="text-[9px] font-mono text-slate-400 truncate tabular-nums">
+                                                {compactStats.join(' · ')}
+                                              </div>
+                                            )}
+                                          </div>
+                                        </div>
+                                        <div className="text-right shrink-0">
+                                          <div className="text-[11px] font-black text-white tabular-nums">
+                                            {p.bid == null ? '—' : formatPurse(p.bid, activeAuction?.auctionType)}
+                                          </div>
+                                          {p.basePrice != null && (
+                                            <div className="text-[8px] font-mono text-slate-500 tabular-nums">
+                                              Base {formatPurse(p.basePrice, activeAuction?.auctionType)}
+                                            </div>
+                                          )}
+                                        </div>
+                                      </div>
+                                    );
+                                  })}
                                 </div>
                               </div>
-                            ))}
-                          </div>
+                            );
+                          })}
                         </div>
 
                         {/* Footer */}

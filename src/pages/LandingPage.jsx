@@ -36,6 +36,7 @@ import {
   Bot,
   Sparkles,
   Wifi,
+  Plane,
   Globe,
   History,
   RefreshCw,
@@ -1612,9 +1613,9 @@ const LandingPage = () => {
                                                           {p?.type}
                                                         </span>
                                                         {isOverseasPlayer(p) && (
-                                                          <Wifi
-                                                            size={8}
-                                                            className="text-purple-400 rotate-90 shrink-0"
+                                                          <Plane
+                                                            size={9}
+                                                            className="text-purple-400 shrink-0"
                                                           />
                                                         )}
                                                       </div>

@@ -98,14 +98,14 @@ function checkRateLimit(ip, category = 'read') {
 }
 
 /**
- * Epoch timestamp of midnight IST (00:00:00 of current day in Indian Standard Time, UTC+5:30).
+ * Epoch timestamp of the most recent 05:00:00 IST (23:30:00 UTC) daily reset boundary.
  */
 function getStartOfTodayIST() {
   const now = new Date();
-  const istOffsetMs = 5.5 * 60 * 60 * 1000;
-  const istTime = new Date(now.getTime() + istOffsetMs);
+  const resetOffsetMs = 0.5 * 60 * 60 * 1000; // 05:00 IST = 23:30 UTC (midnight in UTC+0:30)
+  const istTime = new Date(now.getTime() + resetOffsetMs);
   istTime.setUTCHours(0, 0, 0, 0);
-  return istTime.getTime() - istOffsetMs;
+  return istTime.getTime() - resetOffsetMs;
 }
 
 /**
@@ -819,7 +819,7 @@ Respond ONLY with valid JSON in this exact structure without markdown:
     }
   },
 
-  // --- Cloudflare Cron Scheduled Trigger (Every Midnight at 00:00 IST / 18:30 UTC) ---
+  // --- Cloudflare Cron Scheduled Trigger (Every day at 05:00 IST / 23:30 UTC) ---
   async scheduled(event, env, ctx) {
     ctx.waitUntil(reconcileDailyStats(env));
   },
