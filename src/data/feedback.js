@@ -6,20 +6,9 @@
 export const FEEDBACK_COLUMNS = [
   { id: 'shipped', label: 'SHIPPED', description: 'Done & live in production' },
   { id: 'working', label: 'WORKING ON', description: 'Actively in progress' },
-  { id: 'heard', label: 'HEARD', description: 'Raw complaints & suggestions' },
 ];
 
 export const FEEDBACK_ITEMS = [
-  // ── HEARD ──
-  {
-    id: 'fb-1',
-    status: 'heard',
-    title: 'Server lag during busy auctions',
-    note: 'When 8+ managers bid simultaneously, countdowns occasionally desync.',
-    tag: 'INFRA',
-    detail: 'Investigating WebSocket connection drops and free-tier socket exhaustion limits during peak tournament hours.',
-  },
-
   // ── WORKING ON ──
   {
     id: 'fb-10',
@@ -28,14 +17,6 @@ export const FEEDBACK_ITEMS = [
     note: 'Actively building brand new features and enhancements based on community ideas.',
     tag: 'ROADMAP',
     detail: 'Currently working on new auction formats, custom league settings, and advanced post-auction tactical tools requested by users.',
-  },
-  {
-    id: 'fb-4',
-    status: 'working',
-    title: 'Server performance on a student budget',
-    note: 'Optimizing Supabase egress and multi-server failover so free tiers don’t choke.',
-    tag: 'SCALE',
-    detail: 'Migrating lobby listings to cached edge snapshots and deduplicating real-time database socket subscriptions.',
   },
 
   // ── SHIPPED ──
@@ -103,11 +84,11 @@ export const DEV_NOTE_CONFIG = {
   role: 'Creator & Developer',
   avatarUrl: 'https://github.com/Shaurya01836.png',
   heading: 'NOTE FROM THE DEV',
-  copy: "Hey, I'm Shaurya, a B.Tech student building CrickAuction between classes. It runs on a student budget (free tiers), so yes, sometimes it lags. I read every piece of feedback, even the angry ones, and I'm fixing things one by one. Thanks for sticking around.",
+  copy: "Hey, I'm Shaurya, a B.Tech student building CrickAuction between classes. We've upgraded to paid servers and services to keep auctions fast and reliable - and the ads you see help cover those hosting bills so the game stays 100% free for everyone. I read every piece of feedback and keep improving things one by one. Thanks for playing!",
   chips: [
-    'Free-tier hosting',
+    'Ad-supported servers',
     'Solo dev',
-    'Community feedback',
+    '100% free to play',
   ],
   feedbackBtnText: 'Send feedback',
 };

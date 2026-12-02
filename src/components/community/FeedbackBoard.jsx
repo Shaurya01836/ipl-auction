@@ -54,17 +54,20 @@ export default function FeedbackBoard() {
         })}
       </div>
 
-      {/* 3-Column Board Grid */}
+      {/* 2-Column Board Grid (SHIPPED spans 2/3 width on lg+ with a 2-col card grid) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4">
         {FEEDBACK_COLUMNS.map((col) => {
           const colItems = FEEDBACK_ITEMS.filter((item) => item.status === col.id);
           const style = columnStyles[col.id];
           const isMobileHidden = activeMobileTab !== col.id;
+          const isShipped = col.id === 'shipped';
 
           return (
             <div
               key={col.id}
               className={`flex flex-col rounded-2xl p-3 sm:p-4 bg-white/[0.02] border border-white/5 lg:flex h-[400px] sm:h-[440px] lg:h-[460px] ${
+                isShipped ? 'lg:col-span-2' : 'lg:col-span-1'
+              } ${
                 isMobileHidden ? 'hidden lg:flex' : 'flex'
               }`}
             >
@@ -81,8 +84,14 @@ export default function FeedbackBoard() {
                 </span>
               </div>
 
-              {/* Cards List (Fixed-height container with scrollable content) */}
-              <div className="flex-1 overflow-y-auto custom-scrollbar pr-1 sm:pr-1.5 flex flex-col gap-2.5 overscroll-contain">
+              {/* Cards List (Fixed-height container with scrollable content; chains scroll to page at edges) */}
+              <div
+                className={`flex-1 overflow-y-auto overscroll-auto custom-scrollbar pr-1 sm:pr-1.5 gap-2.5 ${
+                  isShipped
+                    ? 'grid grid-cols-1 lg:grid-cols-2 content-start'
+                    : 'flex flex-col'
+                }`}
+              >
                 {colItems.length === 0 ? (
                   <div className="flex flex-col items-center justify-center h-full text-center p-4">
                     <p className="font-pixel text-[9px] uppercase tracking-widest text-slate-500">
