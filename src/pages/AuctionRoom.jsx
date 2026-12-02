@@ -45,7 +45,7 @@ import { SERVER_LOCAL, withServerParam } from '../lib/auctionServers';
 import { joinOnFirstSnapshot } from '../lib/roomSocket';
 import { isLocalRoom, loadLocalSoloRoom } from '../lib/localAuctionEngine';
 import useDocumentTitle from '../hooks/useDocumentTitle';
-import { ALL_PLAYERS, getNextBidAmount, generatePlayerOrder, getPlayerByOrderIndex, getPlayerPoolForMode, modernSetIndex, modernSetNames } from '../lib/auctionRules';
+import { ALL_PLAYERS, bandSetLabel, getNextBidAmount, generatePlayerOrder, getPlayerByOrderIndex, getPlayerPoolForMode, modernSetIndex, modernSetNames } from '../lib/auctionRules';
 import {
    computeTeamSpent,
    countOverseas,
@@ -648,7 +648,11 @@ const AuctionRoom = () => {
       // Rooms created before rating-based sets retain their original draw.
       const setIndices = grouped ? playerOrder.filter(i => modePool[i]).map(i => modernSetIndex(modePool[i])) : [];
       const legacy = setIndices.some((set, i) => i > 0 && set < setIndices[i - 1]);
-      const poolSet = p => grouped ? (legacy ? p.set : modernSetNames[modernSetIndex(p)]) : '';
+      const poolSet = p => grouped
+         ? (legacy ? p.set : modernSetNames[modernSetIndex(p)])
+         : ['mini', 'legends'].includes(roomMode)
+            ? bandSetLabel(p)
+            : '';
       return { upcoming, sold, unsold, poolSet };
    }, [currentAuction?.playerOrder, currentAuction?.auctionType, currentAuction?.type, displayAuctionState?.playerId, roomTeams]);
 

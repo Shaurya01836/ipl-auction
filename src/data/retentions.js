@@ -920,8 +920,8 @@ export const IPL_2027_RETENTIONS = {
   },
   "PBKS": {
     "name": "PBKS",
-    "totalSpent": 111.4,
-    "remainingPurse": 18.6,
+    "totalSpent": 104.4,
+    "remainingPurse": 25.6,
     "players": [
       {
         "id": "p_135",
@@ -952,14 +952,6 @@ export const IPL_2027_RETENTIONS = {
         "name": "Marcus Stoinis",
         "role": "All-Rounder",
         "price": 11,
-        "isOverseas": true,
-        "isTraded": false
-      },
-      {
-        "id": "p_114",
-        "name": "Marco Jansen",
-        "role": "All-Rounder",
-        "price": 7,
         "isOverseas": true,
         "isTraded": false
       },

@@ -41,6 +41,13 @@ export function modernSetIndex(player) {
   return 1 + bandIdx * modernRoles.length + role;
 }
 
+const ratingBand = (rating) => Math.floor(Math.min(Number(rating) || 0, 70) / 5);
+
+export function bandSetLabel(player) {
+  const num = Math.min(4, Math.max(1, 15 - ratingBand(player?.rating)));
+  return `Set ${num}`;
+}
+
 export function generatePlayerOrder(auctionType = 'mega', options = {}) {
   if (auctionType === 'hundred') {
     const marquee = [];
@@ -56,9 +63,8 @@ export function generatePlayerOrder(auctionType = 'mega', options = {}) {
     const poolIndices = auctionType === 'mini'
       ? getMiniAuctionPoolIndices(options?.userReleasedPlayerIds || [])
       : IPL_PLAYERS.flatMap((player, index) => player.set === 'Legends' || player.includeInLegends ? [index] : []);
-    const ratingBand = (index) => Math.floor(Math.min(IPL_PLAYERS[index].rating, 70) / 5);
     // Stable sort preserves the shuffle within the 70+ opener and each lower five-point band.
-    return shuffleArray(poolIndices).sort((a, b) => ratingBand(b) - ratingBand(a));
+    return shuffleArray(poolIndices).sort((a, b) => ratingBand(IPL_PLAYERS[b].rating) - ratingBand(IPL_PLAYERS[a].rating));
   }
 
   const sets = modernSetNames.map(() => []);

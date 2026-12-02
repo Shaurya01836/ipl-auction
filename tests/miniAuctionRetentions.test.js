@@ -101,7 +101,7 @@ test('retained players in IPL_PLAYERS are tagged with correct team and retention
       retainedCount++;
     });
   }
-  assert.equal(retainedCount, 184, 'Exactly 184 players must be retained across 10 franchises');
+  assert.equal(retainedCount, 183, 'Exactly 183 players must be retained across 10 franchises');
 });
 
 test('Digvesh Rathi (p_1177) is retained in LSG and duplicate p_220 is removed, never in mini auction', () => {
@@ -182,7 +182,7 @@ test('Auqib Nabi (p_1173) is retained in DC and duplicate p_311 is removed, neve
 
 test('generatePlayerOrder(mini): lot sequence contains all 100 unassigned modern players, zero retained, zero legends', () => {
   const miniOrder = generatePlayerOrder('mini');
-  assert.equal(miniOrder.length, 117, 'Mini auction order must contain all 117 unassigned mini-auction players');
+  assert.equal(miniOrder.length, 118, 'Mini auction order must contain all 118 unassigned mini-auction players');
 
   // Collect all retained player IDs across all 10 franchises
   const retainedIds = new Set();
@@ -228,7 +228,7 @@ test('calculateCustomTeamState: dynamic purse refunds when user releases a playe
 
   // When generating mini lot order with user release, Rahul Chahar is included!
   const customOrder = generatePlayerOrder('mini', { userReleasedPlayerIds: [rahul.id] });
-  assert.equal(customOrder.length, 118, 'Order length should increase to 118 with the released player');
+  assert.equal(customOrder.length, 119, 'Order length should increase to 119 with the released player');
   const hasRahul = customOrder.some((idx) => IPL_PLAYERS[idx].id === rahul.id);
   assert.ok(hasRahul, 'Rahul Chahar must now be present in the auction pool');
 });
@@ -259,15 +259,15 @@ test('localAuctionEngine: INIT_AUCTION in mini mode initializes authentic squads
   assert.equal(miTeam.squad.length, 16, 'MI starting squad must have 16 retained players');
 
   const pbksTeam = state.roomTeams.find((t) => t.teamId === 'PBKS');
-  assert.equal(pbksTeam.budgetRemaining, 18.60, 'PBKS starting purse must be 18.60 Cr');
-  assert.equal(pbksTeam.squad.length, 19, 'PBKS starting squad must have 19 retained players');
+  assert.equal(pbksTeam.budgetRemaining, 25.60, 'PBKS starting purse must be 25.60 Cr');
+  assert.equal(pbksTeam.squad.length, 18, 'PBKS starting squad must have 18 retained players');
 
   const gtTeam = state.roomTeams.find((t) => t.teamId === 'GT');
   assert.equal(gtTeam.budgetRemaining, 8.75, 'GT starting purse must be 8.75 Cr');
   assert.equal(gtTeam.squad.length, 22, 'GT starting squad must have 22 retained players');
 
   // Verify first live lot is from the unassigned open pool
-  assert.equal(state.playerOrder.length, 117, 'Auction order should have the 117 open pool players');
+  assert.equal(state.playerOrder.length, 118, 'Auction order should have the 118 open pool players');
   const firstPlayer = IPL_PLAYERS[state.playerOrder[0]];
   assert.ok(firstPlayer, 'First live lot must exist');
   assert.ok(!firstPlayer.team, 'First lot player must not have an assigned team');

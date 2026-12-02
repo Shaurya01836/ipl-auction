@@ -310,25 +310,25 @@ export const IPL_PLAYERS = [
     "isTraded": true
   },
   {
-    "id": "p_114",
-    "name": "Marco Jansen",
+    "id": "p_1201",
+    "name": "Duan Jansen",
     "role": "All-Rounder",
     "type": "Overseas",
-    "country": "OS",
-    "basePrice": 2,
-    "set": "Set 2",
-    "image": "https://upload.wikimedia.org/wikipedia/commons/4/41/Marco_Jansen_2022.jpg",
+    "country": "RSA",
+    "basePrice": 0.5,
+    "set": "Set 5",
+    "image": "",
     "stats": {
-      "matches": 49,
-      "wickets": 45,
-      "econ": 9.63,
-      "runs": 192,
-      "sr": 110.34
+      "matches": 1,
+      "wickets": 1,
+      "econ": 13.25,
+      "runs": 0,
+      "sr": 0
     },
-    "rating": 70,
-    "team": "PBKS",
-    "retentionPrice": 7,
-    "isRetained": true,
+    "rating": 58,
+    "team": "",
+    "retentionPrice": 0,
+    "isRetained": false,
     "isTraded": false
   },
   {
