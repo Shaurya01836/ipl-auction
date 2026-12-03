@@ -162,8 +162,10 @@ export function computeBotValuation({
   overseasLimit = 8,
   budgetRemaining,
   initialBudget = 120,
+  auctionType,
   randomFn = Math.random,
 }) {
+  const isMiniAuction = auctionType === 'mini' || (!auctionType && initialBudget === 130);
   const basePrice = toFiniteNumber(player.basePrice, 0.30);
   const set = player.set || 'Set 4';
   const teamId = botTeam.teamId;
@@ -231,7 +233,7 @@ export function computeBotValuation({
     } else {
       const roleCapacity = Math.max(3, Math.ceil(squadLimit * 0.35));
       if (roleCount >= roleCapacity) {
-        roleNeedMult = 0.75; // cooling off saturated role to preserve budget
+        roleNeedMult = isMiniAuction ? 0.85 : 0.75; // softer cooldown in Mini so retained squads still compete
       }
     }
 
@@ -249,7 +251,7 @@ export function computeBotValuation({
       if (missingCritical > 0) {
         tacticalNeedMult = Math.min(1.28, 1.0 + missingCritical * 0.14);
       } else if (saturatedAll) {
-        tacticalNeedMult = 0.86;
+        tacticalNeedMult = isMiniAuction ? 0.92 : 0.86;
       }
 
       // Pace vs. Spin bowling balance
@@ -317,11 +319,11 @@ export function computeBotValuation({
   const squadUrgency = slotsLeft <= 3 ? 1.15 : 1.0;
 
   const isHundredMode = set === 'Hundred' || (initialBudget || 120) <= 10;
+  const avgPerSlot = slotsLeft > 0 ? budgetRemaining / slotsLeft : 0;
   let benchCoolMult = 1.0;
   const coreSize = Math.min(11, Math.floor(squadLimit * 0.55));
   if (squadLimit >= 16 && squadCount >= coreSize && slotsLeft > 3) {
-    const avgPerSlot = budgetRemaining / slotsLeft;
-    if (avgPerSlot < (isHundredMode ? 0.10 : 3.0) && tacticalNeedMult <= 1.0) {
+    if (avgPerSlot < (isHundredMode ? 0.10 : isMiniAuction ? 2.2 : 3.0) && tacticalNeedMult <= 1.0) {
       benchCoolMult = 0.68;
     }
   }
@@ -345,17 +347,27 @@ export function computeBotValuation({
   const earlyFloorMult = (squadCount <= 2 && budgetUsed <= 0.15 && isEarlyCoreSet) ? 1.18 : 1.0;
   let maxVal = effectiveBase * willingnessFactor * ratingMult * statsMult * loyaltyMult * roleNeedMult * tacticalNeedMult * personalityMult * archetypeMult * urgencyBoost * squadUrgency * benchCoolMult * osScarcityMult * modeBudgetScale * earlyFloorMult;
 
+  // Mini Auction purse-spending target: teams spend their remaining purse across remaining slots
+  if (isMiniAuction && !isHundredMode && avgPerSlot >= 1.5) {
+    const qualityMult = rating >= 80 ? 2.6 : rating >= 72 ? 1.85 : rating >= 64 ? 1.35 : 0.95;
+    const miniSlotTarget = avgPerSlot * qualityMult * (0.75 + roll * 0.65) * loyaltyMult * roleNeedMult * tacticalNeedMult * personalityMult * osScarcityMult;
+    maxVal = Math.max(maxVal, miniSlotTarget);
+  }
+
   // Spend cap safeguards
   const maxCapPercent = isHundredMode
     ? 0.20 // Cap single Hundred buy around £0.40M (matching real £390k top buy)
     : (archetype === 'star_hunter' || prefs.personality === 'aggressive') ? 0.45
     : (archetype === 'moneyball' || prefs.personality === 'conservative') ? 0.26
     : 0.35;
-  maxVal = Math.min(maxVal, (initialBudget || 120) * maxCapPercent, budgetRemaining * (isHundredMode ? 0.35 : maxCapPercent));
+  const remainingCapPct = isHundredMode
+    ? 0.35
+    : (isMiniAuction && slotsLeft <= 10 && avgPerSlot >= 2.0) ? Math.max(maxCapPercent, 0.55) : maxCapPercent;
+  maxVal = Math.min(maxVal, (initialBudget || 120) * maxCapPercent, budgetRemaining * remainingCapPct);
 
-  // Uncapped / fringe ceiling guard: prevent passive bots with huge leftover purses from sweeping uncapped lots
+  // Uncapped / fringe ceiling guard (Mega/Classic only; Mini teams with big purses bid freely on uncapped gems)
   const isUncappedOrFringe = /^U[A-Z]+\d$/.test(set) || set === 'Set 4' || set === 'Set 5' || (basePrice <= 0.50 && rating < 76);
-  if (isUncappedOrFringe && !isHundredMode && slotsLeft > 3) {
+  if (!isMiniAuction && isUncappedOrFringe && !isHundredMode && slotsLeft > 3) {
     maxVal = Math.min(maxVal, rating >= 76 ? 5.5 : 3.5);
   }
 
@@ -398,6 +410,7 @@ export function evaluateBotBid({
   squadLimit = 25,
   overseasLimit = 8,
   initialBudget = 120.0,
+  auctionType,
   randomFn = Math.random,
 }) {
   if (!player || !botTeam) return null;
@@ -456,6 +469,7 @@ export function evaluateBotBid({
     overseasLimit,
     budgetRemaining,
     initialBudget,
+    auctionType,
     randomFn,
   });
 
@@ -481,6 +495,12 @@ export function evaluateBotBid({
   );
   if (isLoyalFranchise && priceRatio >= 0.70) {
     baseBidChance = Math.min(0.90, baseBidChance + 0.20);
+  }
+
+  // Purse-rich Mini Auction participation: teams with >=1.8 Cr/slot fight actively
+  const isMiniAuction = auctionType === 'mini' || (!auctionType && initialBudget === 130);
+  if (isMiniAuction && !isHundred && slotsRemaining > 0 && (budgetRemaining / slotsRemaining) >= 1.8 && priceRatio < 0.88) {
+    baseBidChance = Math.max(baseBidChance, 0.94);
   }
 
   // Early-set participation floor: prevent bots from sitting idle through marquee/core sets

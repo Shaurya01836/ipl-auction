@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { r2, toFiniteNumber } from '../src/lib/auctionDisplay.js';
 import {
+  computeExtendedTimerEndsAt,
   transactAdvance,
   transactBid,
   transactRoomPlayersSale,
@@ -900,4 +901,36 @@ test('The Hundred: transactBid uses official 2026 Hundred increments', () => {
   assert.equal(getNextBidAmount(hp, 0.0325), 0.035);
   assert.equal(getNextBidAmount(hp, 0.05), 0.055);
   assert.equal(getNextBidAmount(hp, 0.10), 0.11);
+});
+
+test('bid timer extension: +3s normally, +4s when <1s left, capped at timerMs', () => {
+  const now = 10_000;
+  // 3s remaining -> +3s = 6s remaining
+  assert.equal(computeExtendedTimerEndsAt(now + 3000, now, 10_000), now + 6000);
+  // 0.4s remaining (<1s ultra-late) -> +4s = 4.4s remaining
+  assert.equal(computeExtendedTimerEndsAt(now + 400, now, 10_000), now + 4400);
+  // 8.5s remaining -> capped at 10s
+  assert.equal(computeExtendedTimerEndsAt(now + 8500, now, 10_000), now + 10_000);
+  // 5s room with 4s remaining -> capped at 5s
+  assert.equal(computeExtendedTimerEndsAt(now + 4000, now, 5_000), now + 5_000);
+  // Missing timerEndsAt defaults to full timerMs
+  assert.equal(computeExtendedTimerEndsAt(null, now, 10_000), now + 10_000);
+
+  const bidRes = transactBid({
+    status: 'bidding',
+    playerId: 'p_1',
+    currentBid: 2,
+    highBidderId: 'u1',
+    timerEndsAt: now + 500,
+  }, {
+    userId: 'u2',
+    userName: 'User 2',
+    teamId: 'CSK',
+    playerId: 'p_1',
+    now,
+    timerMs: 10_000,
+    budget: 100,
+    basePrice: 2,
+  });
+  assert.equal(bidRes.timerEndsAt, now + 4500);
 });

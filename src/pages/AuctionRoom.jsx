@@ -7,6 +7,7 @@ import { useParams, useNavigate, Navigate } from 'react-router-dom';
 import { useAuction } from '../contexts/AuctionContext';
 import { useAuth } from '../contexts/AuthContext';
 import { IPL_PLAYERS } from '../data/players';
+import { computeExtendedTimerEndsAt } from '../lib/auctionTransactions';
 import {
    History,
    AlertCircle,
@@ -97,7 +98,7 @@ const AuctionRoom = () => {
    const [error, setError] = useState('');
    const [copied, setCopied] = useState(false);
    const [showPlayersOverlay, setShowPlayersOverlay] = useState(false);
-   const [activeOverlayTab, setActiveOverlayTab] = useState('leaderboard');
+   const [activeOverlayTab, setActiveOverlayTab] = useState('pool');
    const [searchQuery] = useState('');
    const [selectedTeamId, setSelectedTeamId] = useState(null);
    const [mobileTab, setMobileTab] = useState('arena'); // arena, squad, activity, chat
@@ -988,7 +989,11 @@ const AuctionRoom = () => {
          highBidderId: user?.uid,
          highBidderName: user?.displayName || 'Manager',
          highBidderTeamId: team?.teamId,
-         timerEndsAt: getSyncedTime() + (currentAuction?.settings?.bidTimer || 10) * 1000
+         timerEndsAt: computeExtendedTimerEndsAt(
+            displayAuctionState?.timerEndsAt,
+            getSyncedTime(),
+            (currentAuction?.settings?.bidTimer || 10) * 1000
+         )
       });
 
       try {
@@ -2127,10 +2132,10 @@ const AuctionRoom = () => {
                      </div>
                      <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-white/5 no-scrollbar snap-x snap-mandatory shrink-0">
                         {[
+                           { id: 'pool', label: 'Player Pool' },
                            { id: 'leaderboard', label: 'Leaderboard' },
                            { id: 'sold', label: 'Sold' },
                            { id: 'unsold', label: 'Unsold' },
-                           { id: 'pool', label: 'Player Pool' },
                         ].map(({ id: tabId, label }) => (
                            <button
                               key={tabId}

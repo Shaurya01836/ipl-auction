@@ -7,6 +7,23 @@ import { getNextBidAmount, mapRoomPlayers, normalizeSquad } from './auctionRules
  * inline functions they replaced. Tests import these directly.
  */
 
+export const NORMAL_BID_EXTENSION_MS = 3000;
+export const ULTRA_LATE_BID_EXTENSION_MS = 4000;
+export const ULTRA_LATE_THRESHOLD_MS = 1000;
+
+/**
+ * Extends remaining lot countdown on a new bid (+4s when <1s left, +3s otherwise),
+ * capped at the room's configured `timerMs` so timers never overflow.
+ */
+export function computeExtendedTimerEndsAt(currentTimerEndsAt, now, timerMs) {
+  if (!currentTimerEndsAt) return now + timerMs;
+  const remainingMs = Math.max(0, currentTimerEndsAt - now);
+  const extensionMs = remainingMs < ULTRA_LATE_THRESHOLD_MS
+    ? ULTRA_LATE_BID_EXTENSION_MS
+    : NORMAL_BID_EXTENSION_MS;
+  return now + Math.min(timerMs, remainingMs + extensionMs);
+}
+
 export function transactBid(currentData, {
   userId,
   userName,
@@ -50,7 +67,7 @@ export function transactBid(currentData, {
     highBidderId: userId,
     highBidderName: userName,
     highBidderTeamId: teamId,
-    timerEndsAt: now + timerMs,
+    timerEndsAt: computeExtendedTimerEndsAt(currentData.timerEndsAt, now, timerMs),
     passes: null,
   };
 }

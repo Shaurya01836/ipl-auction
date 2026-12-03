@@ -6,6 +6,7 @@ import { ALL_PLAYERS, auctionPlayerById, getPlayerByOrderIndex, getNextBidAmount
 import { evaluateBotBid } from './botEngine.js';
 import { simulateBotLot, simulateRemainingAuction } from './botSimulation.js';
 import { applyTradeToTeams, evaluateBotTradeOffer, validateTradeOffer } from './tradeEngine.js';
+import { computeExtendedTimerEndsAt } from './auctionTransactions.js';
 
 export const SCHEMA_VERSION = 1;
 export const MAX_SOLO_SAVES = 5;
@@ -292,7 +293,7 @@ export function localAuctionReducer(state, action) {
         highBidderId: bidderId,
         highBidderName: bidderName,
         highBidderTeamId: bidderTeam.teamId,
-        timerEndsAt: now + timerSec * 1000,
+        timerEndsAt: computeExtendedTimerEndsAt(live.timerEndsAt, now, timerSec * 1000),
       };
 
       return {
@@ -338,6 +339,7 @@ export function localAuctionReducer(state, action) {
           squadLimit: state.squadLimit,
           overseasLimit: state.overseasLimit,
           initialBudget: state.settings?.budget || 120,
+          auctionType: state.auctionType,
           randomFn: rng,
         });
 
@@ -353,7 +355,7 @@ export function localAuctionReducer(state, action) {
             highBidderId: decision.botUserId,
             highBidderName: botName,
             highBidderTeamId: decision.teamId,
-            timerEndsAt: now + timerSec * 1000,
+            timerEndsAt: computeExtendedTimerEndsAt(live.timerEndsAt, now, timerSec * 1000),
           };
 
           return {
