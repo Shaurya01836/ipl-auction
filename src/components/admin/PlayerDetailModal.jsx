@@ -72,6 +72,20 @@ const PlayerDetailModal = ({
                   </span>
                 </div>
 
+                {/* Tactical Traits */}
+                {Array.isArray(player.traits) && player.traits.length > 0 && (
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    {player.traits.map((trait) => (
+                      <span
+                        key={trait}
+                        className="px-2 py-0.5 rounded-md bg-sky-500/10 border border-sky-400/25 text-sky-300 text-[10px] font-bold uppercase tracking-wider"
+                      >
+                        {trait}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
                 {/* Rating + Base Price */}
                 <div className="mt-3 flex items-center gap-2">
                   <div className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border ${getRatingBadgeStyle ? getRatingBadgeStyle(player.rating) : ''}`}>

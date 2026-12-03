@@ -34,7 +34,8 @@ const PlayersTab = ({
     filtered = filtered.filter((p) =>
       p.name.toLowerCase().includes(term) ||
       p.country.toLowerCase().includes(term) ||
-      (p.set && p.set.toLowerCase().includes(term))
+      (p.set && p.set.toLowerCase().includes(term)) ||
+      (Array.isArray(p.traits) && p.traits.some((t) => t.toLowerCase().includes(term)))
     );
   }
 
@@ -196,6 +197,20 @@ const PlayersTab = ({
                   <span className="text-[7px] font-bold uppercase tracking-wider opacity-60 mt-0.5">/ 100</span>
                 </div>
               </div>
+
+              {/* Tactical traits */}
+              {Array.isArray(player.traits) && player.traits.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {player.traits.map((trait) => (
+                    <span
+                      key={trait}
+                      className="px-2 py-0.5 rounded-md bg-sky-500/10 border border-sky-400/20 text-sky-300 text-[9px] font-bold uppercase tracking-wider"
+                    >
+                      {trait}
+                    </span>
+                  ))}
+                </div>
+              )}
 
               {/* Stats row */}
               {player.stats && (

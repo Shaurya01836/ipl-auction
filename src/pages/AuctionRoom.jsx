@@ -239,6 +239,7 @@ const AuctionRoom = () => {
    const liveTeamRatings = useMemo(() => {
       const playerMap = new Map(ALL_PLAYERS.map(p => [p.id, p]));
       const ratingMap = {};
+      const minPlayersForRating = toFiniteNumber(currentAuction?.squadLimit, 25) <= 5 ? 2 : 3;
 
       modeTeams.forEach(team => {
          const teamDoc = roomTeams.find(doc => doc.teamId === team.id);
@@ -261,6 +262,8 @@ const AuctionRoom = () => {
          ratingMap[team.id] = {
             totalRating,
             avgRating,
+            showRating: ratedPlayersCount >= minPlayersForRating,
+            minPlayersForRating,
             playerCount: squad.length
          };
       });
@@ -279,7 +282,7 @@ const AuctionRoom = () => {
       });
 
       return { ratingMap, rankedTeams };
-   }, [roomTeams, modeTeams]);
+   }, [roomTeams, modeTeams, currentAuction?.squadLimit]);
 
    // Audio unlocker for mobile devices
    useEffect(() => {
@@ -1368,7 +1371,7 @@ const AuctionRoom = () => {
                                              });
                                              return spent === null ? '—' : formatPurse(spent, roomMode, 2);
                                           })()}</span></span>
-                                          <span>Rating: <span className="text-slate-300 font-extrabold">{ratingInfo?.avgRating ? `${ratingInfo.avgRating}` : 'N/A'}</span></span>
+                                          <span>Rating: <span className="text-slate-300 font-extrabold">{ratingInfo?.showRating && ratingInfo?.avgRating ? ratingInfo.avgRating : `— (${ratingInfo?.playerCount || 0}/${ratingInfo?.minPlayersForRating || 3})`}</span></span>
                                           <span>Overseas: <span className="text-slate-300 font-bold">{countOverseas(teamDoc?.squad, ALL_PLAYERS, roomMode)}/{toFiniteNumber(currentAuction?.overseasLimit, 8)}</span></span>
                                        </div>
 

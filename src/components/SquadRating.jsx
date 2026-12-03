@@ -6,26 +6,22 @@ import { findTeamById } from '../data/teams';
 import { getAuctionAiRating, generateAuctionAiRating } from '../lib/directoryApi';
 import { computeSquadDepartmentBalance } from '../lib/auctionDisplay';
 
-function generateTacticalScoutAnalysis(eligibleTeams, mode) {
+function generateTacticalScoutAnalysis(eligibleTeams, mode, auctionType = 'mega') {
   const scoredTeams = eligibleTeams.map((t) => {
     const players = t.playersWithInfo || [];
-    const count = players.length;
-    const avgRating = count > 0
-      ? players.reduce((sum, p) => sum + (p.rating || 75), 0) / count
-      : 75;
+    const dept = computeSquadDepartmentBalance(players, false, auctionType);
 
     const bowlers = players.filter((p) => p.role === 'Bowler').length;
     const allRounders = players.filter((p) => p.role === 'All-Rounder').length;
     const batsmen = players.filter((p) => p.role === 'Batsman').length;
-    const keepers = players.filter((p) => p.role === 'Wicket-Keeper').length;
 
-    let balanceBonus = 0;
-    if (keepers >= 1) balanceBonus += 2;
-    if (bowlers + allRounders >= 4) balanceBonus += 3;
-    if (batsmen >= 3) balanceBonus += 2;
+    const cov = dept.tacticalCoverage || {};
+    const hasDeath = Boolean(cov.hasDeathBowler);
+    const hasPowerplay = Boolean(cov.hasPowerplayBowler);
+    const hasSpinner = Boolean(cov.hasSpinner);
+    const hasFinisher = Boolean(cov.hasFinisher);
 
-    const rawScore = Math.round(avgRating * 0.95 + balanceBonus);
-    const score = Math.min(98, Math.max(55, rawScore));
+    const score = Math.min(98, Math.max(55, Math.round(dept.balancedRating || 70)));
 
     let grade = 'B';
     if (score >= 90) grade = 'A+';
@@ -37,12 +33,19 @@ function generateTacticalScoutAnalysis(eligibleTeams, mode) {
     let title = 'Balanced Contender';
     let verdict = `Solid squad depth with dependable balance for ${mode}.`;
 
-    if (bowlers >= 4 && bowlers > batsmen) {
+    if (hasDeath && hasPowerplay && hasFinisher && hasSpinner && score >= 85) {
+      title = 'Complete Phase XI';
+      verdict = 'Covers every phase with powerplay strike bowlers, middle-overs spin, finishers, and death specialists.';
+    } else if (bowlers >= 4 && bowlers > batsmen) {
       title = 'Bowling Powerhouse';
-      verdict = 'Formidable bowling lineup with genuine wicket-takers and death-over specialists.';
+      verdict = hasDeath
+        ? 'Formidable bowling lineup with genuine wicket-takers and death-over specialists.'
+        : 'Strong bowling depth, though thin on dedicated death-overs specialists.';
     } else if (batsmen >= 4 && batsmen > bowlers) {
       title = 'Batting Heavyweights';
-      verdict = 'Explosive batting depth capable of chasing or setting tournament-winning totals.';
+      verdict = hasFinisher
+        ? 'Explosive batting depth with dedicated finishers capable of chasing big totals.'
+        : 'Strong top-order batting, though light on specialist death-overs finishers.';
     } else if (allRounders >= 3) {
       title = 'Dynamic All-Round XI';
       verdict = 'Outstanding tactical flexibility with multi-dimensional match-winners.';
@@ -166,12 +169,16 @@ const SquadRating = ({ roomTeams = [], currentAuction, auctionId: propAuctionId,
               name: info?.name || pid,
               role: info?.role || 'Player',
               rating: info?.rating || 0,
+              country: info?.country,
+              type: info?.type,
+              set: info?.set,
+              traits: Array.isArray(info?.traits) ? info.traits : [],
             };
           })
           .filter((p) => p.name);
 
         const roster = playersWithInfo
-          .map((p) => `${p.name} (${p.role}${p.rating ? ' ' + p.rating : ''})`)
+          .map((p) => `${p.name} (${p.role}${p.rating ? ' ' + p.rating : ''}${p.traits?.length ? ' • ' + p.traits.join(', ') : ''})`)
           .join(', ');
 
         return {
@@ -232,7 +239,7 @@ const SquadRating = ({ roomTeams = [], currentAuction, auctionId: propAuctionId,
 
       // If Cloud AI is unavailable or unconfigured, gracefully fallback to tactical scout engine
       if (!resolvedAnalysis || !resolvedAnalysis.winner) {
-        resolvedAnalysis = generateTacticalScoutAnalysis(eligibleTeams, mode);
+        resolvedAnalysis = generateTacticalScoutAnalysis(eligibleTeams, mode, auctionType);
         remoteCooldown = 10;
       }
 
@@ -291,7 +298,7 @@ const SquadRating = ({ roomTeams = [], currentAuction, auctionId: propAuctionId,
 
       const teamInfo = findTeamById(teamId);
       const isDisqualified = normalizedPlayers.length < minPlayers;
-      const departmentBalance = computeSquadDepartmentBalance(playersWithInfo, isDisqualified);
+      const departmentBalance = computeSquadDepartmentBalance(playersWithInfo, isDisqualified, currentAuction?.auctionType);
       const aiTeam = aiAnalysis?.teams?.find(
         (t) => String(t.teamId || '').toUpperCase() === String(teamId || '').toUpperCase()
       );

@@ -311,6 +311,9 @@ const AuctionSummary = () => {
       now: Date.now(),
     });
     saveLocalSoloRoom(nextState);
+    try {
+      localStorage.removeItem(`crickauction_ai_${id}`);
+    } catch {}
     const updatedTeams = nextState.roomTeams || [];
     setTradedTeams(updatedTeams);
     setDbTeams(updatedTeams);

@@ -382,10 +382,14 @@ export default {
           const body = await request.json();
           const { mode = 'Mega Auction', teams = [], force = false } = body;
 
-          // Check if valid modern analysis is already cached or within 60s cooldown
+          // Verify auction exists and inspect cached analysis + authoritative teams
           const existing = await env.DB.prepare(
-            `SELECT ai_analysis FROM auctions WHERE id = ? LIMIT 1`
+            `SELECT id, ai_analysis, settings FROM auctions WHERE id = ? LIMIT 1`
           ).bind(id).first();
+
+          if (!existing) {
+            return json({ error: 'Auction not found' }, 404);
+          }
 
           if (existing?.ai_analysis) {
             const parsed = parseJsonField(existing.ai_analysis, null);
@@ -403,8 +407,17 @@ export default {
             }
           }
 
-          if (!teams || teams.length === 0) {
-            return json({ error: 'No teams provided for evaluation' }, 400);
+          if (!Array.isArray(teams) || teams.length === 0 || teams.length > 12) {
+            return json({ error: 'Invalid teams payload for evaluation' }, 400);
+          }
+
+          const storedSettings = parseJsonField(existing.settings, {});
+          if (Array.isArray(storedSettings?.finalTeams) && storedSettings.finalTeams.length > 0) {
+            const validTeamIds = new Set(storedSettings.finalTeams.map((ft) => String(ft.teamId || ft.team_id || '').toUpperCase()));
+            const hasUnknownTeam = teams.some((t) => !validTeamIds.has(String(t.teamId || '').toUpperCase()));
+            if (hasUnknownTeam) {
+              return json({ error: 'Submitted teams do not match auction record' }, 400);
+            }
           }
 
           if (!env.GROQ_API_KEY) {
@@ -419,8 +432,8 @@ export default {
 
           const prompt = `You are a world-class IPL cricket scout and analyst.
 Analyze the complete squads for each franchise in the context of this game mode: ${mode}.
-Evaluate every player's role, squad balance, depth, and fit for this specific format.
-Give each squad a rating from 0 to 100 based on their readiness to win this format, and a 1-2 line punchy squad review.
+Evaluate every player's role, tactical specialization tags (e.g. Powerplay Bowler, Death Specialist, Middle-Overs Spinner, Finisher, Spin Basher, Powerplay Opener, Anchor), squad balance, phase coverage, and fit for this format.
+Give each squad a rating from 0 to 100 based on their readiness to win this format, and a 1-2 line punchy squad review calling out key tactical strengths or phase gaps.
 
 Teams:
 ${teamsContext}

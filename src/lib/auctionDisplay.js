@@ -252,7 +252,7 @@ export const getPlayerAvatar = (name = 'Player', country = '') => {
  * Penalizes one-dimensional / batting-heavy squads lacking bowling options or keepers,
  * rewarding balanced, well-rounded sides so a balanced team wins.
  */
-export const computeSquadDepartmentBalance = (playersWithInfo = [], isDisqualified = false) => {
+export const computeSquadDepartmentBalance = (playersWithInfo = [], isDisqualified = false, auctionType = 'mega') => {
   if (isDisqualified || playersWithInfo.length === 0) {
     return {
       rawAvgRating: 0,
@@ -263,10 +263,40 @@ export const computeSquadDepartmentBalance = (playersWithInfo = [], isDisqualifi
     };
   }
 
-  const ratedPlayers = playersWithInfo.filter((p) => typeof p.rating === 'number' && p.rating > 0);
-  const rawAvgRating = ratedPlayers.length > 0
-    ? Number((ratedPlayers.reduce((sum, p) => sum + p.rating, 0) / ratedPlayers.length).toFixed(1))
+  const isSprint5 = auctionType === 'sprint5';
+  const coreSize = isSprint5 ? 5 : 11;
+  const maxOsInXI = isSprint5 ? 2 : 4;
+  const modeHint = auctionType === 'hundred' ? 'hundred' : null;
+  const ratedPlayers = playersWithInfo
+    .filter((p) => typeof p.rating === 'number' && p.rating > 0)
+    .sort((a, b) => b.rating - a.rating);
+
+  // Respect Playing XI overseas cap (max 4 overseas in XI, 2 in 5-Player Sprint)
+  const corePlayers = [];
+  const deferredOs = [];
+  let coreOsCount = 0;
+  for (const p of ratedPlayers) {
+    if (corePlayers.length >= coreSize) break;
+    if (isOverseasPlayer(p, modeHint)) {
+      if (coreOsCount < maxOsInXI) {
+        corePlayers.push(p);
+        coreOsCount++;
+      } else {
+        deferredOs.push(p);
+      }
+    } else {
+      corePlayers.push(p);
+    }
+  }
+  while (corePlayers.length < coreSize && deferredOs.length > 0) {
+    corePlayers.push(deferredOs.shift());
+  }
+
+  const rawAvgRating = corePlayers.length > 0
+    ? Number((corePlayers.reduce((sum, p) => sum + p.rating, 0) / corePlayers.length).toFixed(1))
     : 70;
+  const benchCount = Math.max(0, ratedPlayers.length - coreSize);
+  const benchBonus = Number(Math.min(1.2, benchCount * 0.12).toFixed(2));
 
   const bats = playersWithInfo.filter((p) => p.role === 'Batsman');
   const bowls = playersWithInfo.filter((p) => p.role === 'Bowler');
@@ -289,7 +319,7 @@ export const computeSquadDepartmentBalance = (playersWithInfo = [], isDisqualifi
   const battingOptions = bats.length + wks.length + ars.length;
   const keeperCount = wks.length;
 
-  let balanceAdjustment = 0;
+  let balanceAdjustment = benchBonus;
 
   // 1. Wicketkeeper requirement (a viable cricket XI must have a keeper)
   if (keeperCount === 0) {
@@ -298,30 +328,44 @@ export const computeSquadDepartmentBalance = (playersWithInfo = [], isDisqualifi
     balanceAdjustment += 0.5;
   }
 
-  // 2. Bowling attack depth (need at least 4-5 bowling options)
-  if (bowlingOptions === 0) {
-    balanceAdjustment -= 12.0;
-  } else if (bowlingOptions === 1) {
-    balanceAdjustment -= 8.0;
-  } else if (bowlingOptions === 2) {
-    balanceAdjustment -= 5.0;
-  } else if (bowlingOptions === 3) {
-    balanceAdjustment -= 2.0;
-  } else if (bowlingOptions >= 5) {
-    balanceAdjustment += 2.0;
-  } else if (bowlingOptions >= 4) {
-    balanceAdjustment += 1.0;
+  // 2. Bowling attack depth (scaled for 5-Player Sprint vs full XI formats)
+  if (isSprint5) {
+    if (bowlingOptions === 0) balanceAdjustment -= 10.0;
+    else if (bowlingOptions === 1) balanceAdjustment -= 3.5;
+    else if (bowlingOptions === 2) balanceAdjustment += 1.0;
+    else balanceAdjustment += 2.0;
+  } else {
+    if (bowlingOptions === 0) {
+      balanceAdjustment -= 12.0;
+    } else if (bowlingOptions === 1) {
+      balanceAdjustment -= 8.0;
+    } else if (bowlingOptions === 2) {
+      balanceAdjustment -= 5.0;
+    } else if (bowlingOptions === 3) {
+      balanceAdjustment -= 2.0;
+    } else if (bowlingOptions >= 5) {
+      balanceAdjustment += 2.0;
+    } else if (bowlingOptions >= 4) {
+      balanceAdjustment += 1.0;
+    }
   }
 
   // 3. Batting depth
-  if (battingOptions < 4) {
-    balanceAdjustment -= 6.0;
-  } else if (battingOptions >= 6) {
-    balanceAdjustment += 1.0;
+  if (isSprint5) {
+    if (battingOptions < 3) balanceAdjustment -= 5.0;
+    else if (battingOptions >= 4) balanceAdjustment += 1.0;
+  } else {
+    if (battingOptions < 4) {
+      balanceAdjustment -= 6.0;
+    } else if (battingOptions >= 6) {
+      balanceAdjustment += 1.0;
+    }
   }
 
   // 4. All-Rounder flexibility
-  if (ars.length >= 2) {
+  if (isSprint5) {
+    if (ars.length >= 1) balanceAdjustment += 1.5;
+  } else if (ars.length >= 2) {
     balanceAdjustment += 1.5;
   } else if (ars.length === 1) {
     balanceAdjustment += 0.5;
@@ -333,6 +377,33 @@ export const computeSquadDepartmentBalance = (playersWithInfo = [], isDisqualifi
   const parityGap = Math.abs(batUnitAvg - bowlUnitAvg);
   if (parityGap > 8) {
     balanceAdjustment -= Number(((parityGap - 8) * 0.35).toFixed(1));
+  }
+
+  // 6. Tactical phase coverage (Powerplay, Middle-Overs Spin, Death Bowling, Finishing)
+  const allTraits = new Set();
+  for (const p of playersWithInfo) {
+    if (Array.isArray(p?.traits)) {
+      for (const tr of p.traits) allTraits.add(tr);
+    }
+  }
+  const tacticalCoverage = {
+    hasDeathBowler: allTraits.has('Death Specialist'),
+    hasPowerplayBowler: allTraits.has('Powerplay Bowler'),
+    hasSpinner: allTraits.has('Wrist Spinner') || allTraits.has('Finger Spinner') || allTraits.has('Spin All-Rounder'),
+    hasFinisher: allTraits.has('Finisher'),
+    hasOpener: allTraits.has('Powerplay Opener'),
+    hasMiddleAccelerator: allTraits.has('Middle-Overs Accelerator') || allTraits.has('Spin Basher'),
+  };
+  if (allTraits.size > 0) {
+    if (tacticalCoverage.hasDeathBowler) balanceAdjustment += 0.5;
+    if (tacticalCoverage.hasPowerplayBowler) balanceAdjustment += 0.5;
+    if (tacticalCoverage.hasSpinner) balanceAdjustment += 0.5;
+    if (tacticalCoverage.hasFinisher) balanceAdjustment += 0.5;
+    if (tacticalCoverage.hasMiddleAccelerator) balanceAdjustment += 0.5;
+    if (playersWithInfo.length >= 8) {
+      if (!tacticalCoverage.hasDeathBowler) balanceAdjustment -= 1.0;
+      if (!tacticalCoverage.hasFinisher) balanceAdjustment -= 0.5;
+    }
   }
 
   const calculatedScore = Number((rawAvgRating + balanceAdjustment).toFixed(1));
@@ -352,6 +423,7 @@ export const computeSquadDepartmentBalance = (playersWithInfo = [], isDisqualifi
     bowlCount: bowls.length,
     arCount: ars.length,
     wkCount: wks.length,
+    tacticalCoverage,
   };
 };
 

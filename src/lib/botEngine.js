@@ -142,6 +142,15 @@ export function computeHundredStatsMultiplier(player) {
   return Math.min(1.35, 1.0 + bonus);
 }
 
+function seededUnit(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0) / 4294967295;
+}
+
 /**
  * Computes a bot's max valuation for a player.
  * Returns a value in Cr that varies per team, per player, and per auction run.
@@ -150,6 +159,7 @@ export function computeBotValuation({
   player,
   botTeam,
   squadLimit = 25,
+  overseasLimit = 8,
   budgetRemaining,
   initialBudget = 120,
   randomFn = Math.random,
@@ -183,25 +193,37 @@ export function computeBotValuation({
   );
   const loyaltyMult = isLoyalFranchise ? 1.25 : 1.0;
 
-  // 4. Dynamic role deficit & team need urgency
+  // 4. Dynamic role deficit, tactical phase needs & team urgency
   const squad = botTeam.squad || [];
   const squadCount = squad.length;
   let roleNeedMult = 1.0;
+  let tacticalNeedMult = 1.0;
 
   if (squadCount >= 2) {
     let roleCount = 0;
+    const traitCounts = {};
     for (const s of squad) {
       const pid = typeof s === 'string' ? s : s?.id;
-      const sRole = typeof s === 'object' && s?.role ? s.role : null;
-      const pInfo = sRole ? null : ALL_PLAYERS.find((p) => p.id === pid);
-      const role = sRole || pInfo?.role;
+      const pInfo = ALL_PLAYERS.find((p) => p.id === pid) || (typeof s === 'object' ? s : null);
+      const role = (typeof s === 'object' && s?.role) || pInfo?.role;
       if (role === player.role) {
         roleCount++;
       }
+      if (Array.isArray(pInfo?.traits)) {
+        for (const tr of pInfo.traits) {
+          traitCounts[tr] = (traitCounts[tr] || 0) + 1;
+        }
+      }
     }
 
-    if (player.role === 'Wicket-Keeper' && roleCount === 0) {
-      roleNeedMult = squadCount >= 4 ? 1.40 : 1.20;
+    if (player.role === 'Wicket-Keeper') {
+      if (roleCount === 0) {
+        roleNeedMult = squadCount >= 4 ? 1.40 : 1.20;
+      } else if (roleCount >= 3 && (squadLimit - squadCount) > 2) {
+        roleNeedMult = 0.35;
+      } else if (roleCount === 2 && (squadLimit - squadCount) > 2) {
+        roleNeedMult = 0.60;
+      }
     } else if (player.role === 'Bowler' && roleCount <= 1 && squadCount >= 5) {
       roleNeedMult = 1.30;
     } else if (player.role === 'Batsman' && roleCount <= 1 && squadCount >= 5) {
@@ -210,6 +232,43 @@ export function computeBotValuation({
       const roleCapacity = Math.max(3, Math.ceil(squadLimit * 0.35));
       if (roleCount >= roleCapacity) {
         roleNeedMult = 0.75; // cooling off saturated role to preserve budget
+      }
+    }
+
+    // Tactical phase balance: reward missing critical phases, cool down redundant profiles
+    const playerTraits = Array.isArray(player?.traits) ? player.traits : [];
+    if (squadCount >= 3 && playerTraits.length > 0) {
+      const CRITICAL_PHASES = ['Death Specialist', 'Finisher', 'Powerplay Bowler', 'Wrist Spinner', 'Finger Spinner', 'Middle-Overs Accelerator'];
+      let missingCritical = 0;
+      let saturatedAll = true;
+      for (const tr of playerTraits) {
+        const count = traitCounts[tr] || 0;
+        if (count === 0 && CRITICAL_PHASES.includes(tr)) missingCritical++;
+        if (count < 2) saturatedAll = false;
+      }
+      if (missingCritical > 0) {
+        tacticalNeedMult = Math.min(1.28, 1.0 + missingCritical * 0.14);
+      } else if (saturatedAll) {
+        tacticalNeedMult = 0.86;
+      }
+
+      // Pace vs. Spin bowling balance
+      const spinnerCount =
+        (traitCounts['Wrist Spinner'] || 0) +
+        (traitCounts['Finger Spinner'] || 0) +
+        (traitCounts['Spin All-Rounder'] || 0);
+      const isSpinner = playerTraits.some((t) => t === 'Wrist Spinner' || t === 'Finger Spinner' || t === 'Spin All-Rounder');
+      if (isSpinner) {
+        const spinnerCap = squadLimit <= 11 ? 2 : 3;
+        if (squadCount >= 6 && spinnerCount === 0) tacticalNeedMult = Math.min(1.35, tacticalNeedMult * 1.22);
+        else if (spinnerCount >= spinnerCap) tacticalNeedMult *= 0.75;
+      }
+
+      // Opener cap: avoid hoarding 3+ Powerplay Openers
+      const openerCount = traitCounts['Powerplay Opener'] || 0;
+      if (playerTraits.includes('Powerplay Opener')) {
+        if (openerCount >= 3) tacticalNeedMult *= 0.58;
+        else if (openerCount >= 2) tacticalNeedMult *= 0.76;
       }
     }
   }
@@ -245,28 +304,60 @@ export function computeBotValuation({
     else if (player.role === 'All-Rounder') archetypeMult = 1.10;
   }
 
-  // 6. Per-bot random willingness & auction stage pacing
-  const willingnessFactor = tier.base + randomFn() * (tier.max - tier.base);
+  // 6. Stable per-auction player willingness & auction stage pacing
+  const roll = (randomFn === Math.random && player?.id && teamId)
+    ? seededUnit(`${botTeam.auctionId || 'local'}:${teamId}:${player.id}`)
+    : randomFn();
+  const willingnessFactor = tier.base + roll * (tier.max - tier.base);
   const budgetUsed = 1 - (budgetRemaining / (initialBudget || 120));
   const urgencyBoost = 1.0 + budgetUsed * 0.25;
 
-  // 7. Squad completion pressure
+  // 7. Squad completion, Playing XI vs. bench pacing & overseas scarcity
   const slotsLeft = squadLimit - squadCount;
   const squadUrgency = slotsLeft <= 3 ? 1.15 : 1.0;
+
+  const isHundredMode = set === 'Hundred' || (initialBudget || 120) <= 10;
+  let benchCoolMult = 1.0;
+  const coreSize = Math.min(11, Math.floor(squadLimit * 0.55));
+  if (squadLimit >= 16 && squadCount >= coreSize && slotsLeft > 3) {
+    const avgPerSlot = budgetRemaining / slotsLeft;
+    if (avgPerSlot < (isHundredMode ? 0.10 : 3.0) && tacticalNeedMult <= 1.0) {
+      benchCoolMult = 0.68;
+    }
+  }
+
+  let osScarcityMult = 1.0;
+  const modeHint = set === 'Hundred' ? 'hundred' : null;
+  if (isOverseasPlayer(player, modeHint)) {
+    const osCount = countOverseas(squad, ALL_PLAYERS, modeHint);
+    const osSlotsLeft = overseasLimit - osCount;
+    if (osSlotsLeft <= 2 && slotsLeft > 3) {
+      if (rating < 82) osScarcityMult = 0.72;
+      else if (rating >= 86) osScarcityMult = 1.15;
+    }
+  }
 
   // 8. Final max valuation calculation
   const effectiveBase = set === 'Legends' ? Math.max(basePrice, 1.0) : basePrice;
   const statsMult = set === 'Hundred' ? computeHundredStatsMultiplier(player) : 1.0;
-  let maxVal = effectiveBase * willingnessFactor * ratingMult * statsMult * loyaltyMult * roleNeedMult * personalityMult * archetypeMult * urgencyBoost * squadUrgency;
+  const modeBudgetScale = isHundredMode ? 1.0 : squadLimit <= 5 ? 1.45 : squadLimit <= 11 ? 1.20 : 1.0;
+  const isEarlyCoreSet = set === 'Marquee Set 1' || set === 'Set 1' || set === 'Set 2';
+  const earlyFloorMult = (squadCount <= 2 && budgetUsed <= 0.15 && isEarlyCoreSet) ? 1.18 : 1.0;
+  let maxVal = effectiveBase * willingnessFactor * ratingMult * statsMult * loyaltyMult * roleNeedMult * tacticalNeedMult * personalityMult * archetypeMult * urgencyBoost * squadUrgency * benchCoolMult * osScarcityMult * modeBudgetScale * earlyFloorMult;
 
   // Spend cap safeguards
-  const isHundredMode = set === 'Hundred' || (initialBudget || 120) <= 10;
   const maxCapPercent = isHundredMode
     ? 0.20 // Cap single Hundred buy around £0.40M (matching real £390k top buy)
     : (archetype === 'star_hunter' || prefs.personality === 'aggressive') ? 0.45
     : (archetype === 'moneyball' || prefs.personality === 'conservative') ? 0.26
     : 0.35;
   maxVal = Math.min(maxVal, (initialBudget || 120) * maxCapPercent, budgetRemaining * (isHundredMode ? 0.35 : maxCapPercent));
+
+  // Uncapped / fringe ceiling guard: prevent passive bots with huge leftover purses from sweeping uncapped lots
+  const isUncappedOrFringe = /^U[A-Z]+\d$/.test(set) || set === 'Set 4' || set === 'Set 5' || (basePrice <= 0.50 && rating < 76);
+  if (isUncappedOrFringe && !isHundredMode && slotsLeft > 3) {
+    maxVal = Math.min(maxVal, rating >= 76 ? 5.5 : 3.5);
+  }
 
   // Purse pacing for The Hundred: keep per-slot average healthy so bots finish all 16 slots
   if (isHundredMode && slotsLeft > 1) {
@@ -337,7 +428,9 @@ export function evaluateBotBid({
     const role = sRole || pInfo?.role;
     return role === player.role ? acc + 1 : acc;
   }, 0);
-  const maxPerRole = squadLimit <= 5 ? 3 : squadLimit <= 11 ? 5 : 9;
+  const maxPerRole = player.role === 'Wicket-Keeper'
+    ? (squadLimit <= 5 ? 2 : 3)
+    : (squadLimit <= 5 ? 3 : squadLimit <= 11 ? 5 : 9);
   if (currentRoleCount >= maxPerRole && slotsRemaining > 2) return null;
 
   // 5. Calculate the next incremental bid amount
@@ -360,6 +453,7 @@ export function evaluateBotBid({
     player,
     botTeam,
     squadLimit,
+    overseasLimit,
     budgetRemaining,
     initialBudget,
     randomFn,
@@ -387,6 +481,29 @@ export function evaluateBotBid({
   );
   if (isLoyalFranchise && priceRatio >= 0.70) {
     baseBidChance = Math.min(0.90, baseBidChance + 0.20);
+  }
+
+  // Early-set participation floor: prevent bots from sitting idle through marquee/core sets
+  if (currentSquad.length <= 2 && budgetRemaining >= initialBudget * 0.85 && priceRatio < 0.75) {
+    baseBidChance = Math.max(baseBidChance, 0.90);
+  }
+
+  // No-steal floor: high-rated stars sitting at opening bid don't slip through unsold
+  if (currentBid === 0 && (Number(player.rating) || 0) >= 82) {
+    baseBidChance = Math.max(baseBidChance, 0.98);
+  }
+
+  // Duplicate-niche backoff: cool down near ceiling if bot already covers primary trait
+  const primaryTrait = Array.isArray(player?.traits) ? player.traits[0] : null;
+  if (primaryTrait && priceRatio >= 0.80 && currentBid > 0) {
+    const hasPrimaryTrait = currentSquad.some((s) => {
+      const pid = typeof s === 'string' ? s : s?.id;
+      const pInfo = ALL_PLAYERS.find((p) => p.id === pid) || (typeof s === 'object' ? s : null);
+      return Array.isArray(pInfo?.traits) && pInfo.traits.includes(primaryTrait);
+    });
+    if (hasPrimaryTrait) {
+      baseBidChance = Math.max(0.15, baseBidChance - 0.18);
+    }
   }
 
   if (randomFn() > baseBidChance) return null;
