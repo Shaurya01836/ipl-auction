@@ -1,16 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { IPL_PLAYERS } from '../src/data/players.js';
+import { miniPlayerPool, MINI_AUCTION_PLAYERS } from '../src/data/miniAuctionPlayers.js';
 import { TEAMS } from '../src/data/teams.js';
 import {
   TOTAL_SALARY_CAP_CR,
   IPL_2027_RETENTIONS,
   IPL_2027_RELEASED_PLAYERS,
   getOfficialRetentions,
-  calculateCustomTeamState,
-  getMiniAuctionPoolIndices
+  calculateCustomTeamState
 } from '../src/data/retentions.js';
-import { generatePlayerOrder } from '../src/lib/auctionRules.js';
+import { auctionPlayerById, generatePlayerOrder, getNextUnsoldPlayerIndex } from '../src/lib/auctionRules.js';
+import { createRoom, command } from '../cloudflare/room.js';
 import { localAuctionReducer } from '../src/lib/localAuctionEngine.js';
 
 test('TATA IPL 2027 financial integrity: all 10 franchises balance to ₹130.00 Cr', () => {
@@ -52,7 +53,7 @@ test('unregistered players (Mitchell Starc, Travis Head, Jacob Bethell) are excl
 
   // Excluded from Mini Auction
   const miniOrder = generatePlayerOrder('mini');
-  const miniIds = new Set(miniOrder.map((idx) => IPL_PLAYERS[idx].id));
+  const miniIds = new Set(miniOrder.map((idx) => miniPlayerPool[idx].id));
   assert.equal(miniIds.has('p_117'), false, 'Mitchell Starc must NOT be in Mini Auction');
   assert.equal(miniIds.has('p_139'), false, 'Travis Head must NOT be in Mini Auction');
   assert.equal(miniIds.has('p_174'), false, 'Jacob Bethell must NOT be in Mini Auction');
@@ -85,8 +86,8 @@ test('MS Dhoni (p_120) and Ajinkya Rahane (p_188) are retired from IPL and are d
 
   // Verify both are NOT in mini auction order
   const miniOrder = generatePlayerOrder('mini');
-  assert.equal(miniOrder.some((idx) => IPL_PLAYERS[idx].id === 'p_120'), false, 'MS Dhoni must NOT be in Mini auction pool');
-  assert.equal(miniOrder.some((idx) => IPL_PLAYERS[idx].id === 'p_188'), false, 'Ajinkya Rahane must NOT be in Mini auction pool');
+  assert.equal(miniOrder.some((idx) => miniPlayerPool[idx].id === 'p_120'), false, 'MS Dhoni must NOT be in Mini auction pool');
+  assert.equal(miniOrder.some((idx) => miniPlayerPool[idx].id === 'p_188'), false, 'Ajinkya Rahane must NOT be in Mini auction pool');
 });
 
 test('retained players in IPL_PLAYERS are tagged with correct team and retention details', () => {
@@ -117,7 +118,7 @@ test('Digvesh Rathi (p_1177) is retained in LSG and duplicate p_220 is removed, 
   assert.equal(p1177.isRetained, true);
 
   const miniOrder = generatePlayerOrder('mini');
-  const inMini = miniOrder.some(idx => IPL_PLAYERS[idx].id === 'p_1177' || (IPL_PLAYERS[idx].name && IPL_PLAYERS[idx].name.toLowerCase().includes('digvesh')));
+  const inMini = miniOrder.some(idx => miniPlayerPool[idx].id === 'p_1177' || (miniPlayerPool[idx].name && miniPlayerPool[idx].name.toLowerCase().includes('digvesh')));
   assert.equal(inMini, false, 'Retained LSG player Digvesh Rathi must NOT appear in Mini Auction');
 });
 
@@ -129,7 +130,7 @@ test('Lhuan-dre Pretorius is retained in RR (p_1180) and duplicate p_231 is remo
   assert.ok(rrPretorius, 'Lhuan-dre Pretorius (p_1180) must be retained in RR');
 
   const miniOrder = generatePlayerOrder('mini');
-  const inMini = miniOrder.some(idx => IPL_PLAYERS[idx].id === 'p_1180' || IPL_PLAYERS[idx].name.toLowerCase().includes('pretorius'));
+  const inMini = miniOrder.some(idx => miniPlayerPool[idx].id === 'p_1180' || miniPlayerPool[idx].name.toLowerCase().includes('pretorius'));
   assert.equal(inMini, false, 'Retained RR player Lhuan-dre Pretorius must NOT appear in Mini Auction');
 });
 
@@ -146,7 +147,7 @@ test('Yash Raj Punja is retained in RR (p_1181) and duplicate p_340 is removed, 
   assert.equal(p1181.isRetained, true);
 
   const miniOrder = generatePlayerOrder('mini');
-  const inMini = miniOrder.some(idx => IPL_PLAYERS[idx].id === 'p_1181' || IPL_PLAYERS[idx].name.toLowerCase().includes('punja'));
+  const inMini = miniOrder.some(idx => miniPlayerPool[idx].id === 'p_1181' || miniPlayerPool[idx].name.toLowerCase().includes('punja'));
   assert.equal(inMini, false, 'Retained RR player Yash Raj Punja must NOT appear in Mini Auction');
 });
 
@@ -155,8 +156,8 @@ test('Gurnoor Singh Brar (p_1174) and Smaran Ravichandran (p_1183) duplicates ar
   assert.equal(IPL_PLAYERS.find(p => p.id === 'p_257'), undefined, 'Duplicate p_257 must be removed');
 
   const miniOrder = generatePlayerOrder('mini');
-  const hasBrar = miniOrder.some(idx => IPL_PLAYERS[idx].id === 'p_1174' || IPL_PLAYERS[idx].name.toLowerCase().includes('gurnoor'));
-  const hasSmaran = miniOrder.some(idx => IPL_PLAYERS[idx].id === 'p_1183' || IPL_PLAYERS[idx].name.toLowerCase().includes('smaran'));
+  const hasBrar = miniOrder.some(idx => miniPlayerPool[idx].id === 'p_1174' || miniPlayerPool[idx].name.toLowerCase().includes('gurnoor'));
+  const hasSmaran = miniOrder.some(idx => miniPlayerPool[idx].id === 'p_1183' || miniPlayerPool[idx].name.toLowerCase().includes('smaran'));
   assert.equal(hasBrar, false, 'Retained GT player Gurnoor Brar must NOT appear in Mini Auction');
   assert.equal(hasSmaran, false, 'Retained SRH player Smaran Ravichandran must NOT appear in Mini Auction');
 });
@@ -176,35 +177,43 @@ test('Auqib Nabi (p_1173) is retained in DC and duplicate p_311 is removed, neve
   assert.equal(p1173.isRetained, true);
 
   const miniOrder = generatePlayerOrder('mini');
-  const inMini = miniOrder.some(idx => IPL_PLAYERS[idx].id === 'p_1173' || (IPL_PLAYERS[idx].name && IPL_PLAYERS[idx].name.toLowerCase().includes('auqib')));
+  const inMini = miniOrder.some(idx => miniPlayerPool[idx].id === 'p_1173' || (miniPlayerPool[idx].name && miniPlayerPool[idx].name.toLowerCase().includes('auqib')));
   assert.equal(inMini, false, 'Retained DC player Auqib Nabi must NOT appear in Mini Auction');
 });
 
-test('generatePlayerOrder(mini): lot sequence contains all 100 unassigned modern players, zero retained, zero legends', () => {
+test('Mini draws the official list exactly once with its reserve prices and no retained players', () => {
   const miniOrder = generatePlayerOrder('mini');
-  assert.equal(miniOrder.length, 118, 'Mini auction order must contain all 118 unassigned mini-auction players');
+  assert.equal(miniOrder.length, 282);
+  const retained = new Set(Object.values(IPL_2027_RETENTIONS).flatMap(t => t.players.map(p => p.id)));
+  const draw = miniOrder.map(i => miniPlayerPool[i]);
+  assert.equal(new Set(draw.map(p => p.id)).size, 282);
+  for (const entry of MINI_AUCTION_PLAYERS) {
+    const p = draw.find(p => p.name === entry.name);
+    assert.equal(p.basePrice, entry.reserveLakh / 100);
+    assert.equal(p.miniSetNumber, entry.setNumber);
+    assert.ok(p.role && p.country && p.rating && !retained.has(p.id));
+  }
+});
 
-  // Collect all retained player IDs across all 10 franchises
-  const retainedIds = new Set();
-  Object.values(IPL_2027_RETENTIONS).forEach((team) => {
-    team.players.forEach((p) => retainedIds.add(p.id));
-  });
-
-  miniOrder.forEach((playerIdx) => {
-    const player = IPL_PLAYERS[playerIdx];
-    assert.ok(!retainedIds.has(player.id), `Retained player ${player.name} (${player.id}) must NOT appear in mini auction pool`);
-    if (player.set === 'Legends') {
-      assert.equal(player.includeInMini, true, `Legend ${player.name} in mini auction pool must have includeInMini: true`);
-    }
-    assert.ok(!player.team, `Player in mini auction pool must not have an assigned team`);
-    assert.equal(player.excludeFromMini, undefined, `Player ${player.name} marked excludeFromMini must not be in mini pool`);
-  });
-
-  // Verify all 83 official released players are included in the mini order
-  const miniOrderIds = new Set(miniOrder.map((idx) => IPL_PLAYERS[idx].id));
-  IPL_2027_RELEASED_PLAYERS.forEach((rel) => {
-    assert.ok(miniOrderIds.has(rel.id), `Official released player ${rel.name} must be in the mini auction order`);
-  });
+test('cloud and Solo Mini use official opening bids and preserve the legacy profile', t => {
+  t.mock.method(Math, 'random', () => 0.999999);
+  const room = createRoom('MINI', 'host', { team:'MI', auctionType:'mini' }, 1000);
+  command(room, 'guest', { type:'join', team:'CSK' }, 1000);
+  command(room, 'host', { type:'start' }, 1000);
+  const id = room.currentAuction.playerId;
+  assert.equal(id, MINI_AUCTION_PLAYERS[0].playerId);
+  command(room, 'host', { type:'bid', expectedPlayerId:id }, 1001);
+  assert.equal(room.currentAuction.currentBid, 2);
+  const solo = localAuctionReducer(null, { type:'INIT_AUCTION', roomId:'MINI-SOLO',
+    humanUser:{ uid:'host', team:'MI' }, auctionType:'mini' });
+  assert.equal(localAuctionReducer(solo, { type:'PLACE_BID', bidderId:'host', now:1001 }).currentAuction.currentBid, 2);
+  const legacyIndex = IPL_PLAYERS.findIndex(p => p.id === id);
+  assert.equal(miniPlayerPool[legacyIndex], IPL_PLAYERS[legacyIndex]);
+  assert.equal(auctionPlayerById(id, {auctionType:'mini'}), IPL_PLAYERS[legacyIndex]);
+  assert.equal(auctionPlayerById(id, room).set, 'BA1');
+  for (const [i, idx] of room.playerOrder.entries()) {
+    assert.equal(getNextUnsoldPlayerIndex(room.playerOrder, miniPlayerPool[idx].id, [], 'mini'), room.playerOrder[i + 1]);
+  }
 });
 
 test('calculateCustomTeamState: dynamic purse refunds when user releases a player', () => {
@@ -228,8 +237,8 @@ test('calculateCustomTeamState: dynamic purse refunds when user releases a playe
 
   // When generating mini lot order with user release, Rahul Chahar is included!
   const customOrder = generatePlayerOrder('mini', { userReleasedPlayerIds: [rahul.id] });
-  assert.equal(customOrder.length, 119, 'Order length should increase to 119 with the released player');
-  const hasRahul = customOrder.some((idx) => IPL_PLAYERS[idx].id === rahul.id);
+  assert.equal(customOrder.length, 283, 'Custom release adds a lot');
+  const hasRahul = customOrder.some((idx) => miniPlayerPool[idx].id === rahul.id);
   assert.ok(hasRahul, 'Rahul Chahar must now be present in the auction pool');
 });
 
@@ -267,8 +276,8 @@ test('localAuctionEngine: INIT_AUCTION in mini mode initializes authentic squads
   assert.equal(gtTeam.squad.length, 22, 'GT starting squad must have 22 retained players');
 
   // Verify first live lot is from the unassigned open pool
-  assert.equal(state.playerOrder.length, 118, 'Auction order should have the 118 open pool players');
-  const firstPlayer = IPL_PLAYERS[state.playerOrder[0]];
+  assert.equal(state.playerOrder.length, 282, 'Official Mini pool');
+  const firstPlayer = miniPlayerPool[state.playerOrder[0]];
   assert.ok(firstPlayer, 'First live lot must exist');
   assert.ok(!firstPlayer.team, 'First lot player must not have an assigned team');
   assert.ok(firstPlayer.set !== 'Legends' || firstPlayer.includeInMini === true, 'First lot player must not be an excluded legend');

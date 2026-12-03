@@ -20,14 +20,14 @@ export default function CommunityBanner() {
           <span>New</span>
         </span>
 
-        <span className="text-slate-300 font-medium truncate sm:overflow-visible">
-          <strong className="text-white font-bold">You said, I did:</strong> Player Trading is live in Solo Mini Auction - check the feedback board.
+        <span className="text-slate-300 font-medium">
+          <strong className="text-white font-bold">IPL Mini Auction</strong> · 282 players across 39 official sets.
         </span>
 
         <button
           type="button"
           onClick={scrollToCommunity}
-          className="inline-flex items-center gap-1 text-slate-200 hover:text-white font-semibold underline underline-offset-4 decoration-white/40 hover:decoration-white transition-all cursor-pointer shrink-0 ml-1 group"
+          className="hidden sm:inline-flex items-center gap-1 text-slate-200 hover:text-white font-semibold underline underline-offset-4 decoration-white/40 hover:decoration-white transition-all cursor-pointer shrink-0 ml-1 group"
         >
           <span>View board</span>
           <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-0.5" />

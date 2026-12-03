@@ -45,7 +45,7 @@ import { SERVER_LOCAL, withServerParam } from '../lib/auctionServers';
 import { joinOnFirstSnapshot } from '../lib/roomSocket';
 import { isLocalRoom, loadLocalSoloRoom } from '../lib/localAuctionEngine';
 import useDocumentTitle from '../hooks/useDocumentTitle';
-import { ALL_PLAYERS, bandSetLabel, getNextBidAmount, generatePlayerOrder, getPlayerByOrderIndex, getPlayerPoolForMode, modernSetIndex, modernSetNames } from '../lib/auctionRules';
+import { ALL_PLAYERS, auctionPlayerById, bandSetLabel, getNextBidAmount, generatePlayerOrder, getPlayerByOrderIndex, getPlayerPoolForMode, modernSetIndex, modernSetNames } from '../lib/auctionRules';
 import {
    computeTeamSpent,
    countOverseas,
@@ -237,7 +237,6 @@ const AuctionRoom = () => {
 
    // Real-time team ratings calculated entirely in browser memory (0 DB / infra cost)
    const liveTeamRatings = useMemo(() => {
-      const playerMap = new Map(ALL_PLAYERS.map(p => [p.id, p]));
       const ratingMap = {};
       const minPlayersForRating = toFiniteNumber(currentAuction?.squadLimit, 25) <= 5 ? 2 : 3;
 
@@ -250,7 +249,7 @@ const AuctionRoom = () => {
 
          squad.forEach(member => {
             const pid = typeof member === 'string' ? member : member.id;
-            const pInfo = playerMap.get(pid);
+            const pInfo = auctionPlayerById(pid, currentAuction);
             if (pInfo?.rating) {
                totalRating += pInfo.rating;
                ratedPlayersCount += 1;
@@ -282,7 +281,7 @@ const AuctionRoom = () => {
       });
 
       return { ratingMap, rankedTeams };
-   }, [roomTeams, modeTeams, currentAuction?.squadLimit]);
+   }, [roomTeams, modeTeams, currentAuction?.squadLimit, currentAuction?.settings?.miniRoster]);
 
    // Audio unlocker for mobile devices
    useEffect(() => {
@@ -347,8 +346,10 @@ const AuctionRoom = () => {
 
 
    const currentPlayer = useMemo(() => {
-      return ALL_PLAYERS.find(p => p.id === displayAuctionState?.playerId) || getPlayerPoolForMode(roomMode)[0];
-   }, [displayAuctionState?.playerId]);
+      const pool = getPlayerPoolForMode(roomMode);
+      const id = displayAuctionState?.playerId;
+      return auctionPlayerById(id, currentAuction) || pool[0];
+   }, [displayAuctionState?.playerId, currentAuction?.settings?.miniRoster, roomMode]);
 
    const loadSavedVoiceSettings = () => {
       if (typeof window === 'undefined') return null;
@@ -626,10 +627,7 @@ const AuctionRoom = () => {
 
       const currentPlayerId = displayAuctionState?.playerId;
       const modePool = getPlayerPoolForMode(roomMode);
-      const targetPlayerIdx = modePool.findIndex(p => p.id === currentPlayerId);
-      const currentPlayerIndexInOrder = targetPlayerIdx !== -1
-         ? playerOrder.findIndex(idx => Number(idx) === targetPlayerIdx)
-         : -1;
+      const currentPlayerIndexInOrder = playerOrder.findIndex(idx => modePool[idx]?.id === currentPlayerId);
 
       const upcoming = [];
       const sold = [];
@@ -651,8 +649,11 @@ const AuctionRoom = () => {
       // Rooms created before rating-based sets retain their original draw.
       const setIndices = grouped ? playerOrder.filter(i => modePool[i]).map(i => modernSetIndex(modePool[i])) : [];
       const legacy = setIndices.some((set, i) => i > 0 && set < setIndices[i - 1]);
+      const officialMini = roomMode === 'mini' && playerOrder.some(i => modePool[i]?.miniSetNumber);
       const poolSet = p => grouped
          ? (legacy ? p.set : modernSetNames[modernSetIndex(p)])
+         : officialMini
+            ? (p.miniSetNumber ? `Set ${p.miniSetNumber} · ${p.set}` : 'Custom releases')
          : ['mini', 'legends'].includes(roomMode)
             ? bandSetLabel(p)
             : '';
@@ -670,11 +671,13 @@ const AuctionRoom = () => {
          players = [...playerCategories.sold].sort((a, b) => b.bid - a.bid);
       }
 
-      const matches = players.filter(p =>
-         p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-         p.role.toLowerCase().includes(searchQuery.toLowerCase()) ||
-         (!isMini && (activeOverlayTab === 'pool' ? playerCategories.poolSet(p) || p.set || '' : p.set || '').toLowerCase().includes(searchQuery.toLowerCase()))
-      );
+      const query = searchQuery.toLowerCase();
+      const matches = players.filter(p => {
+         const set = activeOverlayTab === 'pool' ? playerCategories.poolSet(p) || p.set : !isMini && p.set;
+         return p.name.toLowerCase().includes(query) ||
+            p.role.toLowerCase().includes(query) ||
+            (set || '').toLowerCase().includes(query);
+      });
       const groups = new Map();
       for (const player of matches) {
          const label = activeOverlayTab === 'pool' ? playerCategories.poolSet(player) : '';
@@ -1383,7 +1386,7 @@ const AuctionRoom = () => {
                                                    const bidVal = typeof s === 'string' ? null : s.bid;
                                                    const isRetained = typeof s === 'object' ? Boolean(s.isRetained) : false;
                                                    const isTraded = typeof s === 'object' ? Boolean(s.isTraded) : false;
-                                                   const pInfo = ALL_PLAYERS.find(pl => pl.id === pid);
+                                                   const pInfo = auctionPlayerById(pid, currentAuction);
                                                    return { ...pInfo, bidVal, isRetained, isTraded };
                                                 });
 

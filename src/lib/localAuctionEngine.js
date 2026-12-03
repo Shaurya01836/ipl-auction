@@ -2,7 +2,7 @@ import { IPL_PLAYERS } from '../data/players.js';
 import { TEAMS, pickRandomBotName, getTeamBotName, getTeamsForMode, findTeamById } from '../data/teams.js';
 import { calculateCustomTeamState } from '../data/retentions.js';
 import { toFiniteNumber, countOverseas, isOverseasPlayer, formatPurse, r2, r4 } from './auctionDisplay.js';
-import { ALL_PLAYERS, getPlayerByOrderIndex, getNextBidAmount, generatePlayerOrder } from './auctionRules.js';
+import { ALL_PLAYERS, auctionPlayerById, getPlayerByOrderIndex, getNextBidAmount, generatePlayerOrder } from './auctionRules.js';
 import { evaluateBotBid } from './botEngine.js';
 import { simulateBotLot, simulateRemainingAuction } from './botSimulation.js';
 import { applyTradeToTeams, evaluateBotTradeOffer, validateTradeOffer } from './tradeEngine.js';
@@ -191,7 +191,7 @@ export function localAuctionReducer(state, action) {
         server: 'local',
         squadLimit,
         overseasLimit,
-        settings: { bidTimer, budget },
+        settings: { bidTimer, budget, ...(isMini && { miniRoster: '2027-12-03' }) },
         players,
         roomTeams,
         teams: roomTeams,
@@ -242,7 +242,7 @@ export function localAuctionReducer(state, action) {
       const bidderTeam = state.roomTeams.find((t) => t.userId === bidderId);
       if (!bidderTeam) return state;
 
-      const player = ALL_PLAYERS.find((p) => p.id === live.playerId);
+      const player = auctionPlayerById(live.playerId, state);
       if (!player) return state;
 
       // Don't bid against self
@@ -317,7 +317,7 @@ export function localAuctionReducer(state, action) {
       if (!live || live.status !== 'bidding') return state;
 
       const { now = Date.now() } = action;
-      const player = ALL_PLAYERS.find((p) => p.id === live.playerId);
+      const player = auctionPlayerById(live.playerId, state);
       if (!player) return state;
 
       // Filter eligible bots
@@ -389,7 +389,7 @@ export function localAuctionReducer(state, action) {
       if (live.status !== 'bidding') return state;
 
       const { now = Date.now() } = action;
-      const player = ALL_PLAYERS.find((p) => p.id === live.playerId);
+      const player = auctionPlayerById(live.playerId, state);
       if (!player) return state;
 
       const isSold = Boolean(live.highBidderId && live.currentBid > 0);
@@ -686,7 +686,7 @@ export function localAuctionReducer(state, action) {
       if (live.status !== 'bidding') return state;
 
       const { now = Date.now() } = action;
-      const player = ALL_PLAYERS.find((p) => p.id === live.playerId);
+      const player = auctionPlayerById(live.playerId, state);
       if (!player) return state;
 
       const botTeams = state.roomTeams
@@ -823,6 +823,7 @@ export function localAuctionReducer(state, action) {
       // Note: If human is leading on active lot, simulateRemainingAuction automatically awards it to human!
       const simResult = simulateRemainingAuction({
         playerOrder: state.playerOrder,
+        auctionType: state.auctionType,
         currentPlayerIndex: state.currentPlayerIndex,
         currentLive: live,
         humanUserId: state.hostId,

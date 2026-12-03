@@ -58,7 +58,8 @@ export function createRoom(id, uid, a, now) {
   const [budget, squadLimit, overseasLimit] = modes.get(a.auctionType);
   const r = { id, hostId: uid, hostName: String(a.name || 'Manager').slice(0,100), server: 'server-1', status: 'waiting',
     isPublic: a.isPublic === true, isMatchmaking: a.isMatchmaking === true, auctionType: a.auctionType,
-    squadLimit, overseasLimit, settings: { budget, bidTimer: 10, autoFillBots: false }, createdAt: now,
+    squadLimit, overseasLimit, settings: { budget, bidTimer: 10, autoFillBots: false,
+      ...(a.auctionType === 'mini' && { miniRoster: '2027-12-03' }) }, createdAt: now,
     playerOrder: generatePlayerOrder(a.auctionType), currentIndex: 0, currentAuction: { status: 'waiting' },
     players: [], bannedPlayers: [], roomTeams: [], messages: [], tradeOffers: [], cooldown: {}, botAt: null };
   if (r.isMatchmaking) r.matchmakingEndsAt = now + MATCHMAKING_COUNTDOWN_MS;

@@ -15,7 +15,7 @@ import {
 } from '../src/lib/auctionRules.js';
 import { pausedRemainingMs } from '../src/lib/auctionDisplay.js';
 import { IPL_PLAYERS } from '../src/data/players.js';
-import { getMiniAuctionPoolIndices } from '../src/data/retentions.js';
+import { getMiniAuctionPoolIndices, miniPlayerPool } from '../src/data/miniAuctionPlayers.js';
 import {
   transactBid,
   transactRoomPlayersSale,
@@ -52,7 +52,7 @@ test('a delayed bid click cannot land on the next lot', () => {
 test('requested overseas players appear once in each modern IPL draw', () => {
   const names = ['Wiaan Mulder', 'Adam Zampa', 'Sediqullah Atal', 'Gulbadin Naib',
     'Sikandar Raza', 'Joshua Little', 'Shamar Joseph', 'Alzarri Joseph'];
-  for (const mode of ['mega', 'sprint11', 'sprint5', 'mini']) {
+  for (const mode of ['mega', 'sprint11', 'sprint5']) {
     const draw = generatePlayerOrder(mode).map(index => IPL_PLAYERS[index].name);
     for (const name of names) {
       assert.equal(draw.filter(entry => entry === name).length, mode === 'mini' ? 0 : 1, `${mode}: ${name}`);
@@ -419,29 +419,25 @@ test('getNextUnsoldPlayerIndex: strictly skips sold players and never repeats al
   assert.equal(rtdbNext, 1, 'must handle RTDB object keyed playerOrder smoothly');
 });
 
-test('mini auction draws higher rating bands first and the queue matches the next lot', (t) => {
+test('mini auction draws official sets in order and the queue matches the next lot', (t) => {
   const random = t.mock.method(Math, 'random', () => 0);
   const miniOrder = generatePlayerOrder('mini');
   assert.ok(miniOrder.length > 50, 'mini order should have available released/unassigned players');
 
   random.mock.mockImplementation(() => 0.999999);
   const secondOrder = generatePlayerOrder('mini');
-  // The second shuffle makes no swaps, so every 70+ player should keep their pool order.
-  const openingPool = getMiniAuctionPoolIndices().filter(idx => IPL_PLAYERS[idx].rating >= 70);
-  assert.deepEqual(secondOrder.slice(0, openingPool.length), openingPool);
-  const bands = order => order.map(idx => Math.floor(Math.min(IPL_PLAYERS[idx].rating, 70) / 5));
-  const expectedBands = bands(miniOrder).sort((a, b) => b - a);
-  assert.deepEqual(bands(miniOrder), expectedBands);
-  assert.deepEqual(bands(secondOrder), expectedBands);
-  assert.notDeepEqual(secondOrder, miniOrder, 'players within a band should change order across draws');
+  assert.deepEqual(secondOrder, getMiniAuctionPoolIndices());
+  const sets = miniOrder.map(i => miniPlayerPool[i].miniSetNumber);
+  assert.deepEqual(sets, [...sets].sort((a,b) => a-b));
+  assert.notDeepEqual(secondOrder, miniOrder);
 
   // Verify upcoming queue resolution:
-  const currentLotPlayer = IPL_PLAYERS[miniOrder[0]];
-  const expectedNextPlayer = IPL_PLAYERS[miniOrder[1]];
+  const currentLotPlayer = miniPlayerPool[miniOrder[0]];
+  const expectedNextPlayer = miniPlayerPool[miniOrder[1]];
 
-  const nextResolvedIdx = getNextUnsoldPlayerIndex(miniOrder, currentLotPlayer.id, []);
+  const nextResolvedIdx = getNextUnsoldPlayerIndex(miniOrder, currentLotPlayer.id, [], 'mini');
   assert.equal(nextResolvedIdx, miniOrder[1]);
-  assert.equal(IPL_PLAYERS[nextResolvedIdx].id, expectedNextPlayer.id, 'next unsold lot in engine must match next player in queue');
+  assert.equal(miniPlayerPool[nextResolvedIdx].id, expectedNextPlayer.id, 'next unsold lot in engine must match next player in queue');
 });
 
 

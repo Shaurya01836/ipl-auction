@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Users, Loader2, RefreshCw, Sparkles } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { ALL_PLAYERS } from '../lib/auctionRules';
+import { auctionPlayerById } from '../lib/auctionRules';
 import { findTeamById } from '../data/teams';
 import { getAuctionAiRating, generateAuctionAiRating } from '../lib/directoryApi';
 import { computeSquadDepartmentBalance } from '../lib/auctionDisplay';
@@ -164,7 +164,7 @@ const SquadRating = ({ roomTeams = [], currentAuction, auctionId: propAuctionId,
         const playersWithInfo = squadArr
           .map((s) => {
             const pid = typeof s === 'string' ? s : s?.id;
-            const info = ALL_PLAYERS.find((p) => p.id === pid);
+            const info = auctionPlayerById(pid, currentAuction);
             return {
               name: info?.name || pid,
               role: info?.role || 'Player',
@@ -287,7 +287,7 @@ const SquadRating = ({ roomTeams = [], currentAuction, auctionId: propAuctionId,
       const playersWithInfo = [];
 
       normalizedPlayers.forEach(pId => {
-        const playerInfo = ALL_PLAYERS.find(p => p.id === pId);
+        const playerInfo = auctionPlayerById(pId, currentAuction);
         if (playerInfo && playerInfo.rating) {
           totalRating += playerInfo.rating;
         }

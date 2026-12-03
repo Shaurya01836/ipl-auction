@@ -1,4 +1,4 @@
-import { IPL_PLAYERS } from './players.js';
+export { getMiniAuctionPoolIndices } from './miniAuctionPlayers.js';
 
 export const TOTAL_SALARY_CAP_CR = 130.0;
 
@@ -2443,24 +2443,4 @@ export function calculateCustomTeamState(teamId, customRetainedPlayerIds = null)
     retainedSquad,
     releasedPlayers
   };
-}
-
-/**
- * Builds the player index order for the Mini Auction lot sequence.
- * Includes all modern players without an assigned franchise (!p.team && p.set !== 'Legends'),
- * plus any additional user-released player IDs.
- */
-export function getMiniAuctionPoolIndices(userReleasedPlayerIds = []) {
-  const userReleasedSet = new Set(userReleasedPlayerIds || []);
-  const indices = [];
-
-  IPL_PLAYERS.forEach((p, idx) => {
-    if (p.set === 'Legends' && !p.includeInMini) return;
-    if (p.excludeFromMini) return;
-    if (!p.team || userReleasedSet.has(p.id)) {
-      indices.push(idx);
-    }
-  });
-
-  return indices;
 }

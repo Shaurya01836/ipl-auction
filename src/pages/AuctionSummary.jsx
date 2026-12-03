@@ -6,7 +6,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useQuota } from '../contexts/QuotaContext';
 import { IPL_PLAYERS } from '../data/players';
 import { TEAMS, getTeamsForMode, findTeamById } from '../data/teams';
-import { ALL_PLAYERS } from '../lib/auctionRules';
+import { ALL_PLAYERS, auctionPlayerById } from '../lib/auctionRules';
 import { toPng } from 'html-to-image';
 import confetti from 'canvas-confetti';
 import { fetchAuctionRecord, fetchTeamsForAuction } from '../lib/directoryApi';
@@ -296,7 +296,7 @@ const AuctionSummary = () => {
       (t) => t.userId && !String(t.userId).startsWith('bot_'),
     );
     return human?.teamId || activeTeams?.[0]?.teamId || '';
-  }, [activeTeams]);
+  }, [activeTeams, activeAuction]);
 
   const handleSummaryTrade = ({ fromTeamId, toTeamId, offerPlayerIds, requestPlayerIds }) => {
     const saved = loadLocalSoloRoom(id);
@@ -340,7 +340,7 @@ const AuctionSummary = () => {
         // instead of fabricating a 0 value.
         const bidVal = typeof s === 'string' ? null : (s.bid ?? null);
         const teamInfo = findTeamById(rt.teamId);
-        const pInfo = ALL_PLAYERS.find(p => p.id === pid);
+        const pInfo = auctionPlayerById(pid, activeAuction);
         return { 
           ...pInfo, 
           id: pid,
@@ -571,7 +571,7 @@ const AuctionSummary = () => {
                     const bid = typeof s === 'string' ? null : (s.bid ?? null);
                     const isTraded = typeof s === 'object' && s ? Boolean(s.isTraded) : false;
                     const tradedFrom = typeof s === 'object' && s ? (s.tradedFrom || null) : null;
-                    const playerInfo = ALL_PLAYERS.find(p => p.id === pid);
+                    const playerInfo = auctionPlayerById(pid, activeAuction);
                     return { ...(playerInfo || {}), id: pid, name: playerInfo?.name || pid, bid, isTraded, tradedFrom };
                   }).filter(p => p && p.id);
                   return { t, teamDoc, manager, squad };
