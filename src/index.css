@@ -306,6 +306,15 @@ button, .no-select {
 
 /* ── Prefers reduced motion: strip all transitions globally ─────────────────
    Respects OS-level "reduce motion" accessibility setting                    */
+@keyframes join-tab-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .join-tab-panel { animation: join-tab-enter 220ms ease-out; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

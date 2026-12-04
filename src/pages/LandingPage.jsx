@@ -246,6 +246,18 @@ const LandingPage = () => {
 
   const [selectedTeam, setSelectedTeam] = useState("MI");
   const [activeTab, setActiveTab] = useState("new");
+  const browseRequested = useRef(false);
+  const publicRoomsHeading = useRef(null);
+  useEffect(() => {
+    if (activeTab !== "join" || !browseRequested.current) return;
+    browseRequested.current = false;
+    const heading = publicRoomsHeading.current;
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView({
+      block: "nearest",
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    });
+  }, [activeTab]);
   const [publicRooms, setPublicRooms] = useState(null);
   const [publicRoomsLoading, setPublicRoomsLoading] = useState(true);
   const [publicRoomMode, setPublicRoomMode] = useState("");
@@ -1218,7 +1230,7 @@ const LandingPage = () => {
                 </div>
 
                 {/* 4. Action Button */}
-                <div className="pt-0.5 sm:pt-1">
+                <div className="grid gap-2 pt-0.5 sm:grid-cols-2 sm:pt-1">
                   <button
                     type="submit"
                     disabled={isSubmitting || (cooldownRemaining > 0 && !playSolo)}
@@ -1240,13 +1252,24 @@ const LandingPage = () => {
                       )}
                     </div>
                   </button>
+                  <button
+                    type="button"
+                    disabled={isSubmitting}
+                    onClick={() => {
+                      browseRequested.current = true;
+                      setActiveTab("join");
+                    }}
+                    className="h-10 rounded-xl border border-white/10 bg-white/5 text-[10px] font-black uppercase tracking-wider text-white transition-colors hover:bg-white/10 disabled:opacity-50 sm:h-11 sm:text-xs lg:order-first"
+                  >
+                    Browse Public Rooms
+                  </button>
                 </div>
               </form>
             )}
 
             {/* ─── JOIN TAB ─── */}
             {activeTab === "join" && (
-              <div key="join-tab" className="space-y-4 sm:space-y-6">
+              <div key="join-tab" className="join-tab-panel space-y-4 sm:space-y-6">
                 <form
                   onSubmit={handleFormSubmit}
                   className="space-y-3 sm:space-y-4"
@@ -1303,7 +1326,7 @@ const LandingPage = () => {
                 </form>
                 <section className="space-y-3 border-t border-white/10 pt-4">
                   <div className="flex items-center justify-between gap-3">
-                    <h2 className="font-pixel text-xs uppercase tracking-wider text-white">Public Rooms</h2>
+                    <h2 ref={publicRoomsHeading} tabIndex={-1} className="font-pixel text-xs uppercase tracking-wider text-white">Public Rooms</h2>
                     <button type="button" disabled={publicRoomsLoading}
                       onClick={() => loadPublicRooms(true)}
                       className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-[10px] font-black uppercase tracking-wider text-slate-300 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50">
