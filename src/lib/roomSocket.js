@@ -68,7 +68,9 @@ export function openRoom(id, onState, onClose, onSnapshot) {
           onSnapshot?.(room);
         } else if (room && msg.ops) {
           for (const op of msg.ops) room = apply(room, op[0], 0, op);
-          if (msg.message) room = { ...room, messages: [...room.messages, msg.message].slice(-50) };
+          if (msg.message && !room.messages.some(entry => entry.id === msg.message.id)) {
+            room = { ...room, messages: [...room.messages, msg.message].slice(-50) };
+          }
           onState(room);
         }
       };

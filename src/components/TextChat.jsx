@@ -12,6 +12,8 @@ const TextChat = ({ roomId, isCollapsed, onToggleCollapse }) => {
    const { messages, sendMessage } = useAuction();
    const { user } = useAuth();
    const [text, setText] = useState('');
+   const [sending, setSending] = useState(false);
+   const sendingRef = useRef(false);
    const [chatError, setChatError] = useState('');
    const [gifError, setGifError] = useState('');
    const scrollContainerRef = useRef(null);
@@ -60,16 +62,21 @@ const TextChat = ({ roomId, isCollapsed, onToggleCollapse }) => {
 
    const handleSend = async (e) => {
       e.preventDefault();
-      if (!text.trim() || !roomId) return;
+      if (!text.trim() || !roomId || sendingRef.current) return;
+      sendingRef.current = true;
+      setSending(true);
 
       try {
          await sendMessage(roomId, text.trim(), 'text');
-         setText('');
+         setText(current => current === text ? '' : current);
          setChatError('');
          stickToBottomRef.current = true;
       } catch (err) {
          console.error('[chat] Failed to send message', err);
          setChatError('Message could not be sent. Please try again.');
+      } finally {
+         sendingRef.current = false;
+         setSending(false);
       }
    };
 
@@ -216,7 +223,7 @@ const TextChat = ({ roomId, isCollapsed, onToggleCollapse }) => {
                   />
                   <button
                      type="submit"
-                     disabled={!text.trim()}
+                     disabled={sending || !text.trim()}
                      className="w-10 h-10 bg-white disabled:opacity-40 hover:bg-white/90 text-black rounded-xl flex items-center justify-center transition-all active:scale-95 disabled:scale-100 cursor-pointer shrink-0"
                   >
                      <Send size={14} fill="currentColor" />
