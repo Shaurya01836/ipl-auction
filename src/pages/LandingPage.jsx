@@ -5,8 +5,8 @@ import { useAuth } from "../contexts/AuthContext";
 import { useAuction } from "../contexts/AuctionContext";
 import {
   fetchUserHistory,
-  findMatchmakingRoom,
   fetchPlatformStats,
+  getPublicRooms,
 } from "../lib/directoryApi";
 import { generateRoomCode, normalizeRoomCode, generateSoloRoomCode } from "../lib/roomCodes";
 import {
@@ -246,6 +246,21 @@ const LandingPage = () => {
 
   const [selectedTeam, setSelectedTeam] = useState("MI");
   const [activeTab, setActiveTab] = useState("new");
+  const [publicRooms, setPublicRooms] = useState(null);
+  const [publicRoomsLoading, setPublicRoomsLoading] = useState(true);
+  const [publicRoomMode, setPublicRoomMode] = useState("");
+  const loadPublicRooms = useCallback(async (force = false) => {
+    setPublicRoomsLoading(true);
+    try {
+      setPublicRooms(await getPublicRooms(force));
+    } finally {
+      setPublicRoomsLoading(false);
+    }
+  }, []);
+  useEffect(() => {
+    if (activeTab === "join") void loadPublicRooms();
+  }, [activeTab, loadPublicRooms]);
+  const visiblePublicRooms = (publicRooms || []).filter(room => !publicRoomMode || room.type === publicRoomMode);
   const [auctionType, setAuctionType] = useState("mini");
   const activeLeague = useMemo(
     () => AUCTION_MODE_CONFIG.find((m) => m.id === auctionType)?.league || "ipl",
@@ -536,7 +551,7 @@ const LandingPage = () => {
     }
   };
 
-  const handleFormSubmit = async (e) => {
+  const handleFormSubmit = async (e, joinCode = roomCode) => {
     e.preventDefault();
     if (!user) return;
 
@@ -556,17 +571,6 @@ const LandingPage = () => {
           }
         }
 
-        if (isPublicRoom && !playSolo) {
-          const match = await findMatchmakingRoom({ mode: auctionType, preferredTeam: selectedTeam, userId: user.uid });
-          if (match?.action === 'join') {
-            try {
-              await joinRoomDb(match.roomId, user.uid, { name: displayName, team: match.teamAvailable ? selectedTeam : '' });
-              navigate(withServerParam('/lobby/' + match.roomId, selectedServer));
-              return;
-            } catch { /* Another manager can claim the last seat before we join. */ }
-          }
-        }
-
         let newRoomId = null;
         let result = null;
 
@@ -582,7 +586,6 @@ const LandingPage = () => {
               auctionType,
               isPublicRoom,
               selectedServer,
-              { isMatchmaking: Boolean(isPublicRoom && !playSolo) },
             );
             newRoomId = candidate;
             break;
@@ -607,11 +610,11 @@ const LandingPage = () => {
         }
         navigate(withServerParam(`/lobby/${newRoomId}`, actualServer));
       } else if (activeTab === "join") {
-        if (!roomCode) {
+        if (!joinCode) {
           setIsSubmitting(false);
           return;
         }
-        const code = normalizeRoomCode(roomCode);
+        const code = normalizeRoomCode(joinCode);
         const resolvedServer = await joinRoomDb(code, user.uid, {
           name: displayName,
           team: "",
@@ -913,6 +916,14 @@ const LandingPage = () => {
                   }`}
                 >
                   <span>Join</span>
+                  {publicRooms && (
+                    <span
+                      aria-label={`${publicRooms.length} available public rooms`}
+                      className="rounded-full border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[9px] tabular-nums text-slate-300"
+                    >
+                      {publicRooms.length}
+                    </span>
+                  )}
                 </button>
                 <button
                   type="button"
@@ -1171,10 +1182,10 @@ const LandingPage = () => {
                       <div className="min-w-0">
                         <h3 className="text-[10px] font-black uppercase text-white tracking-wider flex items-center gap-1.5">
                           <Globe size={13} className="text-slate-400" />
-                          Quick Match
+                          Public Room
                         </h3>
-                        <p className="text-[8px] sm:text-[8.5px] text-gray-400 truncate">
-                          {isPublicRoom ? "Find an online lobby with other players" : "Private room (invite code only)"}
+                        <p className="text-[8px] sm:text-[8.5px] text-gray-400">
+                          {isPublicRoom ? "Open the Join tab to browse public rooms." : "Private room (invite code only)"}
                         </p>
                       </div>
                       <button
@@ -1220,7 +1231,7 @@ const LandingPage = () => {
                         <span>Wait {cooldownRemaining}s to Create</span>
                       ) : (
                         <>
-                          <span>{playSolo ? "Start Solo Auction" : isPublicRoom ? "Find Match" : "Create Private Room"}</span>
+                          <span>{playSolo ? "Start Solo Auction" : isPublicRoom ? "Create Public Room" : "Create Private Room"}</span>
                           <ChevronRight
                             size={15}
                             className="group-hover/submit:translate-x-1 transition-transform"
@@ -1290,6 +1301,74 @@ const LandingPage = () => {
                     </div>
                   </button>
                 </form>
+                <section className="space-y-3 border-t border-white/10 pt-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <h2 className="font-pixel text-xs uppercase tracking-wider text-white">Public Rooms</h2>
+                    <button type="button" disabled={publicRoomsLoading}
+                      onClick={() => loadPublicRooms(true)}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-[10px] font-black uppercase tracking-wider text-slate-300 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50">
+                      <RefreshCw size={12} />
+                      Refresh
+                    </button>
+                  </div>
+                  <details className="group rounded-xl border border-white/10 bg-white/[0.02]"
+                    onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false; }}
+                    onKeyDown={e => {
+                      if (e.key === "Escape") {
+                        e.currentTarget.open = false;
+                        e.currentTarget.querySelector("summary").focus();
+                      }
+                    }}>
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-3 text-[11px] font-black uppercase tracking-wider text-white hover:bg-white/5 [&::-webkit-details-marker]:hidden">
+                      <span><span className="sr-only">Filter public rooms by mode. </span>{AUCTION_MODE_CONFIG.find(mode => mode.id === publicRoomMode)?.title || "All auction modes"}</span>
+                      <ChevronDown size={14} className="text-slate-400 transition-transform group-open:rotate-180" />
+                    </summary>
+                    <div className="grid grid-cols-2 gap-1.5 border-t border-white/5 p-2 sm:grid-cols-3">
+                      {[{ id: "", title: "All auction modes", icon: Globe }, ...AUCTION_MODE_CONFIG].map(({ id, title, icon: Icon }) => (
+                        <button key={id} type="button" aria-pressed={publicRoomMode === id}
+                          onClick={e => {
+                            setPublicRoomMode(id);
+                            const dropdown = e.currentTarget.closest("details");
+                            dropdown.open = false;
+                            dropdown.querySelector("summary").focus();
+                          }}
+                          className="flex items-center gap-1.5 rounded-lg border border-white/5 px-2 py-2.5 text-left text-[10px] font-bold text-slate-400 hover:bg-white/5 aria-pressed:border-white/20 aria-pressed:bg-white/10 aria-pressed:text-white">
+                          <Icon size={13} className="shrink-0" />{title}
+                        </button>
+                      ))}
+                    </div>
+                  </details>
+                  {visiblePublicRooms.length ? (
+                    <ul className="grid max-h-72 grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2 sm:gap-2.5">
+                      {visiblePublicRooms.map(room => {
+                        const mode = AUCTION_MODE_CONFIG.find(item => item.id === room.type);
+                        const ModeIcon = mode?.icon || Globe;
+                        return (
+                        <li key={room.id} className="flex items-center justify-between gap-2.5 rounded-xl border border-white/5 bg-white/[0.02] p-2.5 transition-colors hover:border-white/10 hover:bg-white/5 sm:p-3">
+                          <div className="min-w-0">
+                            <h3 className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-white">
+                              <ModeIcon size={13} className="shrink-0 text-slate-400" />
+                              {mode?.title || room.type}
+                            </h3>
+                            <p className="mt-0.5 truncate text-[10px] text-gray-400">
+                              {room.hostName} · {room.playerCount}/{room.maxPlayers} joined
+                            </p>
+                          </div>
+                          <button type="button" disabled={isSubmitting}
+                            onClick={e => handleFormSubmit(e, room.id)}
+                            className="shrink-0 rounded-full bg-white px-3.5 py-2 text-[10px] font-black uppercase tracking-wider text-black shadow-[0_10px_30px_rgba(255,255,255,0.08)] transition-colors hover:bg-slate-200 disabled:opacity-50">
+                            Join
+                          </button>
+                        </li>
+                        );
+                      })}
+                    </ul>
+                  ) : (
+                    <p role="status" className="text-sm text-gray-400">
+                      {publicRoomsLoading ? "Loading public rooms…" : "No public rooms available for this selection."}
+                    </p>
+                  )}
+                </section>
               </div>
             )}
 
