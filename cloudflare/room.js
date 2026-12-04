@@ -113,9 +113,11 @@ function finalize(r, now) {
   return sold ? 'LOT_SOLD' : 'LOT_UNSOLD';
 }
 function advance(r, now) {
-  const index = getNextUnsoldPlayerIndex(r.playerOrder, r.currentAuction.playerId, r.roomTeams, r.auctionType);
+  const curPos = Number.isInteger(r.currentIndex) ? r.currentIndex : -1;
+  const index = getNextUnsoldPlayerIndex(r.playerOrder, r.currentAuction.playerId, r.roomTeams, r.auctionType, curPos);
   if (index == null) return finish(r);
-  r.currentIndex = r.playerOrder.indexOf(index);
+  const nextPos = r.playerOrder.indexOf(index, Math.max(0, curPos + 1));
+  r.currentIndex = nextPos !== -1 ? nextPos : r.playerOrder.indexOf(index);
   openLot(r, now, r.settings.bidTimer * 1000);
   return 'NEXT_LOT';
 }

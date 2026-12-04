@@ -90,7 +90,7 @@ export function generatePlayerOrder(auctionType = 'mega', options = {}) {
  * @param {Iterable<string>|Array<object>|Set<string>} teamsOrSoldIds - Teams array or Set of sold player IDs
  * @returns {number|undefined} The index in IPL_PLAYERS of the next unsold player, or undefined if auction is complete
  */
-export function getNextUnsoldPlayerIndex(playerOrder, currentPlayerId, teamsOrSoldIds, auctionType = 'mega') {
+export function getNextUnsoldPlayerIndex(playerOrder, currentPlayerId, teamsOrSoldIds, auctionType = 'mega', currentPos = null) {
   const pool = getPlayerPoolForMode(auctionType);
   const order = Array.isArray(playerOrder)
     ? playerOrder
@@ -119,8 +119,10 @@ export function getNextUnsoldPlayerIndex(playerOrder, currentPlayerId, teamsOrSo
     });
   }
 
-  // Find where the current player was in order
-  const curPos = order.findIndex((idx) => pool[idx] && pool[idx].id === currentPlayerId);
+  // Prefer explicit currentPos to guarantee forward progression even if a legacy pool had duplicate IDs
+  const curPos = Number.isInteger(currentPos) && currentPos >= 0 && currentPos < order.length
+    ? currentPos
+    : order.findIndex((idx) => pool[idx] && pool[idx].id === currentPlayerId);
   const startPos = curPos !== -1 ? curPos + 1 : 0;
 
   // Search forward from current position for the first player not yet sold
