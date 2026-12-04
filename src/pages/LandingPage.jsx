@@ -247,14 +247,13 @@ const LandingPage = () => {
   const [selectedTeam, setSelectedTeam] = useState("MI");
   const [activeTab, setActiveTab] = useState("new");
   const browseRequested = useRef(false);
-  const publicRoomsHeading = useRef(null);
+  const roomCodeLabel = useRef(null);
   useEffect(() => {
     if (activeTab !== "join" || !browseRequested.current) return;
     browseRequested.current = false;
-    const heading = publicRoomsHeading.current;
-    heading?.focus({ preventScroll: true });
-    heading?.scrollIntoView({
-      block: "nearest",
+    roomCodeLabel.current?.focus({ preventScroll: true });
+    roomCodeLabel.current?.scrollIntoView({
+      block: "start",
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
     });
   }, [activeTab]);
@@ -1276,7 +1275,7 @@ const LandingPage = () => {
                 >
                   <div className="relative group">
                     <div className="flex items-center justify-between mb-1.5 sm:mb-2 ml-1">
-                      <label className="block text-[8px] sm:text-[9px] font-black text-gray-400 uppercase tracking-[0.18em] sm:tracking-[0.2em]">
+                      <label ref={roomCodeLabel} tabIndex={-1} htmlFor="join-room-code" className="block scroll-mt-20 text-[8px] sm:text-[9px] font-black text-gray-400 uppercase tracking-[0.18em] sm:tracking-[0.2em]">
                         Room Code
                       </label>
                       <span className="text-[8px] font-mono text-gray-500 uppercase">
@@ -1285,6 +1284,7 @@ const LandingPage = () => {
                     </div>
                     <input
                       type="text"
+                      id="join-room-code"
                       value={roomCode}
                       onChange={(e) => setRoomCode(e.target.value)}
                       className="w-full bg-[#111] border border-white/10 rounded-xl px-3 sm:px-4 py-2.5 sm:py-3.5 focus:outline-none focus:border-white/30 transition-all text-white font-black uppercase tracking-[0.25em] sm:tracking-[0.4em] text-center text-sm sm:text-base placeholder:tracking-normal placeholder:text-[10px] sm:placeholder:text-xs placeholder:text-gray-500"
@@ -1326,7 +1326,7 @@ const LandingPage = () => {
                 </form>
                 <section className="space-y-3 border-t border-white/10 pt-4">
                   <div className="flex items-center justify-between gap-3">
-                    <h2 ref={publicRoomsHeading} tabIndex={-1} className="font-pixel text-xs uppercase tracking-wider text-white">Public Rooms</h2>
+                    <h2 className="font-pixel text-xs uppercase tracking-wider text-white">Public Rooms</h2>
                     <button type="button" disabled={publicRoomsLoading}
                       onClick={() => loadPublicRooms(true)}
                       className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-[10px] font-black uppercase tracking-wider text-slate-300 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50">
