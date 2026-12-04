@@ -90,10 +90,12 @@ When the auction completes, squad snapshots are persisted to **Cloudflare D1**. 
 
 ## Install & Run Locally
 
+Use Node.js 22.12.0 or newer to run the local Worker with Wrangler.
+
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/Shaurya01836/ipl-auction.git
-   cd ipl-auction
+   git clone https://github.com/Shaurya01836/crickauction.git
+   cd crickauction
    npm install
    ```
 
