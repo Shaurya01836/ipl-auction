@@ -107,6 +107,75 @@ const AuctionRoom = () => {
    const [showEndConfirm, setShowEndConfirm] = useState(false);
    const [isEnding, setIsEnding] = useState(false);
    const [sidebarTab, setSidebarTab] = useState('activity'); // activity or chat
+
+   // ─── Chat unread indicator (100% client-side from existing WebSocket messages) ───
+   const chatMessages = useMemo(
+      () => (messages || []).filter(m => m.type === 'text' || m.type === 'gif' || !m.type),
+      [messages]
+   );
+   const [unreadChat, setUnreadChat] = useState(0);
+   const [windowFocused, setWindowFocused] = useState(() =>
+      typeof document === 'undefined' ? true : document.visibilityState === 'visible'
+   );
+   const chatReadRef = useRef(null);
+   const chatInitRef = useRef(false);
+
+   useEffect(() => {
+      const onFocus = () => setWindowFocused(true);
+      const onBlur = () => setWindowFocused(false);
+      const onVisibility = () => setWindowFocused(document.visibilityState === 'visible');
+      window.addEventListener('focus', onFocus);
+      window.addEventListener('blur', onBlur);
+      document.addEventListener('visibilitychange', onVisibility);
+      return () => {
+         window.removeEventListener('focus', onFocus);
+         window.removeEventListener('blur', onBlur);
+         document.removeEventListener('visibilitychange', onVisibility);
+      };
+   }, []);
+
+   useEffect(() => {
+      chatInitRef.current = false;
+      try {
+         chatReadRef.current = id ? window.localStorage.getItem(`auction_chat_read_${id}`) : null;
+      } catch {
+         chatReadRef.current = null;
+      }
+      setUnreadChat(0);
+   }, [id]);
+
+   useEffect(() => {
+      const latest = chatMessages[chatMessages.length - 1];
+      if (!latest) return;
+
+      if (!chatInitRef.current && !chatReadRef.current) {
+         chatInitRef.current = true;
+         chatReadRef.current = latest.id;
+         try { window.localStorage.setItem(`auction_chat_read_${id}`, latest.id); } catch { /* storage disabled */ }
+         setUnreadChat(0);
+         return;
+      }
+      chatInitRef.current = true;
+
+      const isDesktop = typeof window === 'undefined' || window.matchMedia('(min-width: 768px)').matches;
+      const isChatVisible = isDesktop ? sidebarTab === 'chat' : mobileTab === 'chat';
+
+      if (isChatVisible && windowFocused) {
+         if (chatReadRef.current !== latest.id) {
+            chatReadRef.current = latest.id;
+            try { window.localStorage.setItem(`auction_chat_read_${id}`, latest.id); } catch { /* storage disabled */ }
+         }
+         setUnreadChat(0);
+         return;
+      }
+
+      let count = 0;
+      for (let i = chatMessages.length - 1; i >= 0; i--) {
+         if (chatMessages[i].id === chatReadRef.current) break;
+         if (chatMessages[i].userId !== user?.uid) count++;
+      }
+      setUnreadChat(count);
+   }, [chatMessages, sidebarTab, mobileTab, windowFocused, id, user?.uid]);
    const celebrationAudioRef = useRef(null);
    const fallbackAudioRef = useRef(null);
    const redirectedToLobbyRef = useRef(false);
@@ -1962,7 +2031,17 @@ const AuctionRoom = () => {
                            : 'text-slate-400 hover:text-white hover:bg-white/[0.02] border-b-2 border-transparent font-bold'
                            }`}
                      >
-                        <MessageSquare size={14} />
+                        <span className="relative">
+                           <MessageSquare size={14} />
+                           {unreadChat > 0 && (
+                              <span className="absolute -top-1.5 -right-2.5 flex items-center justify-center">
+                                 <span className="absolute inline-flex h-3.5 w-3.5 rounded-full bg-red-500 opacity-75 animate-ping" />
+                                 <span className="relative flex h-3.5 min-w-[14px] items-center justify-center rounded-full bg-red-500 px-1 text-[7px] font-black text-white shadow-md">
+                                    {unreadChat > 9 ? '9+' : unreadChat}
+                                 </span>
+                              </span>
+                           )}
+                        </span>
                         <span className="text-[10px] compact:text-[9px] uppercase tracking-widest">Chat</span>
                      </button>
                   )}
@@ -2111,8 +2190,16 @@ const AuctionRoom = () => {
 
                {!isSoloVsBots && (
                   <button onClick={() => { setMobileTab('chat'); setSidebarTab('chat'); }} className={`flex flex-col items-center justify-center w-14 sm:w-16 gap-0.5 transition-all duration-300 ${mobileTab === 'chat' ? 'text-white translate-y-0' : 'text-gray-500 hover:text-gray-400 translate-y-0.5'}`}>
-                     <div className={`p-1 rounded-lg transition-colors duration-300 ${mobileTab === 'chat' ? 'bg-white/10 text-white' : 'bg-transparent text-gray-400'}`}>
+                     <div className={`relative p-1 rounded-lg transition-colors duration-300 ${mobileTab === 'chat' ? 'bg-white/10 text-white' : 'bg-transparent text-gray-400'}`}>
                         <MessageSquare size={16} strokeWidth={mobileTab === 'chat' ? 2.5 : 2} />
+                        {unreadChat > 0 && (
+                           <span className="absolute -top-1 -right-1.5 flex items-center justify-center">
+                              <span className="absolute inline-flex h-3.5 w-3.5 rounded-full bg-red-500 opacity-75 animate-ping" />
+                              <span className="relative flex h-3.5 min-w-[14px] items-center justify-center rounded-full bg-red-500 px-1 text-[7px] font-black text-white shadow-md">
+                                 {unreadChat > 9 ? '9+' : unreadChat}
+                              </span>
+                           </span>
+                        )}
                      </div>
                      <span className={`text-[7px] font-black uppercase tracking-widest ${mobileTab === 'chat' ? 'text-slate-200 opacity-100' : 'text-gray-500 opacity-70'}`}>Chat</span>
                   </button>

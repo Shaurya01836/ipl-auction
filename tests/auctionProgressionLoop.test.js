@@ -110,6 +110,7 @@ test('legacy room recovery: real p_1201 room inside looping section (462 -> 14) 
   const order = [0, 462, 1, 14, 2];
   const now = 1_796_370_000_000;
   const room = createRoom('LEG_P1201', 'host', { name: 'Host', team: 'CSK', auctionType: 'sprint11', isPublic: false }, now);
+  presence(room, 'host', true, now + 1);
   room.status = 'active';
   room.playerOrder = order;
   room.currentIndex = 3; // currently at Set 5 Duan Jansen (idx 14, id 'p_1201') after Adam Zampa (idx 462, id 'p_1201') went unsold
@@ -187,6 +188,7 @@ test('all modes, human-only & mixed human/bot, hibernation, host pause/resume, a
   const now = 1_796_370_000_000;
   const hRoom = createRoom('HUM01', 'host', { name: 'Host', team: 'CSK', auctionType: 'sprint5', isPublic: false }, now);
   command(hRoom, 'u2', { type: 'join', name: 'Human2', team: 'MI' }, now + 1);
+  presence(hRoom, 'host', true, now + 2);
   hRoom.playerOrder = hRoom.playerOrder.slice(0, 4);
   command(hRoom, 'host', { type: 'start' }, now + 10);
   const origNow = Date.now;

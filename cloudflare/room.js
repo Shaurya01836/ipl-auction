@@ -118,6 +118,11 @@ function advance(r, now) {
   if (index == null) return finish(r);
   const nextPos = r.playerOrder.indexOf(index, Math.max(0, curPos + 1));
   r.currentIndex = nextPos !== -1 ? nextPos : r.playerOrder.indexOf(index);
+  if (humans(r).every(p => !p.isOnline)) {
+    r.currentAuction = { playerId: lotPlayer(r).id, status: 'paused', currentBid: 0, highBidderId: '', highBidderName: 'No Bids', remainingMs: r.settings.bidTimer * 1000, pausedAt: now };
+    r.botAt = null;
+    return 'AUCTION_STATUS';
+  }
   openLot(r, now, r.settings.bidTimer * 1000);
   return 'NEXT_LOT';
 }
@@ -166,11 +171,11 @@ export function presence(r, uid, online, now) {
     }
   }
   const live = r.currentAuction;
-  if (r.status === 'active' && uid === r.hostId) {
+  if (r.status === 'active' && (uid === r.hostId || humans(r).every(m => !m.isOnline))) {
     if (!online && live.status === 'bidding' && live.timerEndsAt > now) {
       Object.assign(live, { status: 'paused', remainingMs: live.timerEndsAt - now, pausedAt: now });
       r.botAt = null;
-    } else if (online && live.status === 'paused' && live.pausedAt) {
+    } else if (online && uid === r.hostId && live.status === 'paused' && live.pausedAt) {
       Object.assign(live, { status: 'bidding', timerEndsAt: now + Math.max(2000, live.remainingMs), remainingMs: null, pausedAt: null });
       scheduleBot(r, now);
     }
